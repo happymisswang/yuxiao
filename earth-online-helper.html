@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>地球Online小助手</title>
+  <style>
+    /* ==================== 基础重置与变量 ==================== */
+    :root {
+      --bg-deep: #0b0d1f;
+      --bg-purple: #1a1333;
+      --bg-blue: #0f1c3f;
+      --glass: rgba(255, 255, 255, 0.08);
+      --glass-border: rgba(255, 255, 255, 0.18);
+      --text-main: #fff8f0;
+      --text-soft: rgba(255, 248, 240, 0.75);
+      --accent: #ffd6a5;
+      --accent-2: #ff9a9e;
+      --accent-3: #a18cd1;
+      --radius: 20px;
+      --radius-sm: 14px;
+      --shadow-glow: 0 0 18px rgba(255, 214, 165, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      color: var(--text-main);
+      background: radial-gradient(circle at 20% 10%, #2a1b4e 0%, transparent 40%),
+                  radial-gradient(circle at 80% 80%, #102044 0%, transparent 45%),
+                  linear-gradient(180deg, var(--bg-deep) 0%, var(--bg-purple) 50%, var(--bg-blue) 100%);
+      overflow: hidden;
+    }
+
+    /* 闪烁星辰背景 */
+    .star {
+      position: fixed;
+      border-radius: 50%;
+      background: #fff;
+      opacity: 0.7;
+      pointer-events: none;
+      animation: twinkle 3s infinite ease-in-out alternate;
+    }
+    @keyframes twinkle {
+      from { opacity: 0.25; transform: scale(0.9); }
+      to   { opacity: 0.95; transform: scale(1.15); }
+    }
+
+    /* ==================== 应用外框 ==================== */
+    #app {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      height: 100vh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      background: rgba(0, 0, 0, 0.12);
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+    }
+
+    /* ==================== 顶部标题栏 ==================== */
+    .page-header {
+      flex: none;
+      padding: 18px 20px 10px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-shadow: 0 0 10px rgba(255, 214, 165, 0.4);
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent);
+    }
+
+    /* ==================== 页面内容区 ==================== */
+    .pages {
+      flex: 1 1 auto;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .page {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      padding: 0 16px 16px;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    .page::-webkit-scrollbar { display: none; }
+    .page.active { display: flex; }
+
+    /* ==================== 通用卡片与按钮 ==================== */
+    .glass-card {
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255,255,255,0.1);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #2a1b4e;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+      box-shadow: var(--shadow-glow), 0 6px 18px rgba(0,0,0,0.2);
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn.secondary {
+      color: var(--text-main);
+      background: rgba(255,255,255,0.12);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ==================== 聊天页 ==================== */
+    #chat-page {
+      padding-bottom: 8px;
+    }
+    .battle-controls {
+      display: none;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+    #chat-page[data-mode="battle"] .battle-controls { display: block; }
+
+    .battle-hint {
+      font-size: 12px;
+      color: var(--text-soft);
+      margin-top: 6px;
+    }
+
+    #coze-chat-container {
+      flex: 1 1 auto;
+      min-height: 0;
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 0 20px rgba(255,255,255,0.05);
+    }
+    /* 外部 Coze 嵌入代码会替换/填充这个容器 */
+
+    .chat-hint {
+      flex: none;
+      text-align: center;
+      padding: 10px 0 4px;
+      font-size: 13px;
+      color: var(--text-soft);
+    }
+
+    /* ==================== 鲜花卡池页 ==================== */
+    .flower-empty {
+      text-align: center;
+      padding: 30px 20px;
+    }
+    .flower-empty p {
+      color: var(--text-soft);
+      margin-bottom: 18px;
+      line-height: 1.6;
+    }
+    .flower-input {
+      width: 100%;
+      padding: 14px 16px;
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-sm);
+      background: rgba(0,0,0,0.18);
+      color: var(--text-main);
+      font-size: 15px;
+      outline: none;
+      margin-bottom: 14px;
+    }
+    .flower-input::placeholder { color: rgba(255,255,255,0.4); }
+
+    .wish-card {
+      padding: 22px;
+      margin-top: 10px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .wish-card::before {
+      content: "";
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, rgba(255,154,158,0.18) 0%, transparent 60%);
+      animation: pulseGlow 4s infinite ease-in-out;
+      pointer-events: none;
+    }
+    @keyframes pulseGlow {
+      0%,100% { transform: scale(1); opacity: 0.6; }
+      50% { transform: scale(1.1); opacity: 1; }
+    }
+    .wish-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      position: relative;
+      z-index: 1;
+    }
+    .wish-meta {
+      font-size: 13px;
+      color: var(--text-soft);
+      margin-bottom: 16px;
+      position: relative;
+      z-index: 1;
+    }
+    .progress-wrap {
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(0,0,0,0.25);
+      overflow: hidden;
+      margin-bottom: 8px;
+      position: relative;
+      z-index: 1;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #a18cd1, #fbc2eb, #ffd6a5);
+      transition: width 0.6s ease;
+      box-shadow: 0 0 12px rgba(251, 194, 235, 0.5);
+    }
+    .progress-text {
+      font-size: 12px;
+      color: var(--text-soft);
+      margin-bottom: 18px;
+      position: relative;
+      z-index: 1;
+    }
+    .card-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      position: relative;
+      z-index: 1;
+    }
+
+    .collected-section {
+      margin-top: 28px;
+    }
+    .collected-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      color: var(--text-soft);
+    }
+    .collected-list {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+      scrollbar-width: thin;
+    }
+    .collected-list::-webkit-scrollbar { height: 4px; }
+    .collected-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+    .mini-card {
+      flex: none;
+      width: 130px;
+      padding: 14px 12px;
+      text-align: center;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-sm);
+    }
+    .mini-card-name {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .mini-card-status {
+      font-size: 12px;
+      color: var(--accent);
+    }
+
+    /* ==================== 底部导航 ==================== */
+    #bottom-nav {
+      flex: none;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
+      background: rgba(11, 13, 31, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--glass-border);
+    }
+    .nav-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 0;
+      font-size: 12px;
+      color: var(--text-soft);
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+    .nav-item .icon { font-size: 22px; filter: drop-shadow(0 0 4px rgba(255,255,255,0.2)); }
+    .nav-item.active { color: var(--accent); text-shadow: 0 0 10px rgba(255,214,165,0.5); }
+
+    /* ==================== 星球选择仪式 ==================== */
+    #ritual-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 10vh 24px 24px;
+      background: radial-gradient(circle at 50% 30%, #2a1b4e 0%, #0b0d1f 70%);
+      overflow-y: auto;
+      transition: opacity 0.6s ease, visibility 0.6s;
+    }
+    #ritual-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .planet {
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffd6a5, #ff9a9e 40%, #a18cd1 85%, #2a1b4e 100%);
+      box-shadow: 0 0 50px rgba(255, 154, 158, 0.45), inset -10px -10px 30px rgba(0,0,0,0.3);
+      animation: planetRotate 12s linear infinite;
+      margin-bottom: 24px;
+      position: relative;
+    }
+    .planet::after {
+      content: "";
+      position: absolute;
+      inset: -20px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.08);
+      animation: planetRotate 18s linear infinite reverse;
+    }
+    @keyframes planetRotate {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+
+    .ritual-title {
+      font-size: 22px;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 24px;
+      text-shadow: 0 0 14px rgba(255,255,255,0.25);
+    }
+
+    /* 星球滚轴/卡片选择器 */
+    .planet-wheel-wrap {
+      width: 100%;
+      max-width: 360px;
+      position: relative;
+      margin-bottom: 22px;
+    }
+    .planet-wheel {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      padding: 20px 30% 20px 30%; /* 让中间选项对齐中线 */
+      scrollbar-width: none;
+    }
+    .planet-wheel::-webkit-scrollbar { display: none; }
+    .planet-option {
+      flex: none;
+      width: 90px;
+      scroll-snap-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 8px;
+      border-radius: var(--radius-sm);
+      background: rgba(255,255,255,0.06);
+      border: 1px solid transparent;
+      color: var(--text-soft);
+      font-size: 13px;
+      transition: all 0.25s ease;
+      cursor: pointer;
+    }
+    .planet-option .planet-emoji { font-size: 32px; filter: grayscale(0.4); transition: 0.25s; }
+    .planet-option.selected {
+      background: rgba(255,255,255,0.14);
+      border-color: var(--accent);
+      color: var(--text-main);
+      box-shadow: 0 0 20px rgba(255,214,165,0.25);
+      transform: scale(1.08);
+    }
+    .planet-option.selected .planet-emoji { filter: grayscale(0) drop-shadow(0 0 8px rgba(255,214,165,0.6)); }
+
+    .name-section {
+      width: 100%;
+      max-width: 320px;
+      text-align: center;
+      display: none;
+    }
+    .name-section.visible { display: block; }
+    .name-label {
+      font-size: 15px;
+      color: var(--text-soft);
+      margin-bottom: 10px;
+    }
+    .name-input {
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--glass-border);
+      background: rgba(0,0,0,0.2);
+      color: var(--text-main);
+      font-size: 16px;
+      text-align: center;
+      outline: none;
+      margin-bottom: 16px;
+    }
+    .name-input::placeholder { color: rgba(255,255,255,0.35); }
+
+    .welcome-message {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 110;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 30px;
+      background: rgba(11, 13, 31, 0.92);
+      backdrop-filter: blur(8px);
+    }
+    .welcome-message.visible { display: flex; }
+    .welcome-text {
+      font-size: 20px;
+      line-height: 1.7;
+      text-shadow: 0 0 16px rgba(255,214,165,0.4);
+    }
+
+    /* ==================== 弹窗/模态框 ==================== */
+    #modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      background: rgba(0,0,0,0.55);
+      backdrop-filter: blur(4px);
+    }
+    #modal-overlay.visible { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 24px;
+      border-radius: var(--radius) var(--radius) 0 0;
+      background: linear-gradient(180deg, #1e1638 0%, #0f1530 100%);
+      border-top: 1px solid var(--glass-border);
+      box-shadow: 0 -10px 40px rgba(0,0,0,0.35);
+      animation: slideUp 0.28s ease;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(30px); opacity: 0; }
+      to   { transform: translateY(0); opacity: 1; }
+    }
+    .modal-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 18px;
+      text-align: center;
+    }
+    .modal-body { margin-bottom: 20px; }
+    .modal-label {
+      display: block;
+      font-size: 14px;
+      color: var(--text-soft);
+      margin-bottom: 8px;
+    }
+    .modal-input, .modal-textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--glass-border);
+      background: rgba(0,0,0,0.22);
+      color: var(--text-main);
+      font-size: 15px;
+      outline: none;
+      margin-bottom: 14px;
+    }
+    .modal-textarea { resize: none; min-height: 80px; }
+    .range-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .range-value {
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.1);
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .range-slider {
+      flex: 1;
+      margin: 0 14px;
+      -webkit-appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.15);
+      outline: none;
+    }
+    .range-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(255,214,165,0.6);
+      cursor: pointer;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+    .modal-actions .btn { flex: 1; }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      top: 12%;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 120;
+      padding: 12px 22px;
+      border-radius: 999px;
+      background: rgba(30, 22, 56, 0.95);
+      border: 1px solid var(--glass-border);
+      color: var(--text-main);
+      font-size: 14px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s, transform 0.3s;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    }
+    #toast.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* 辅助 */
+    .hint { font-size: 12px; color: var(--text-soft); text-align: center; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <!-- 动态生成的星空 -->
+  <div id="stars" aria-hidden="true"></div>
+
+  <div id="app">
+    <!-- 顶部标题：随标签变化 -->
+    <header class="page-header" id="page-header">🌤️ 拨云见日 · 和小宇一起释放情绪</header>
+
+    <!-- 页面容器 -->
+    <main class="pages">
+      <!-- 聊天页（拨云见日 & 灵感收集 共用） -->
+      <section class="page active" id="chat-page" data-mode="cloud">
+        <!-- 仅在灵感收集模式显示 -->
+        <div class="battle-controls">
+          <button class="btn" id="btn-summon" onclick="summonCare()">⚡️ 召唤小心，开始战斗</button>
+          <div class="battle-hint">小宇会陪你把小心击退 💫</div>
+        </div>
+
+        <!-- Coze 聊天窗口容器：请把 bot_id / token 替换成你自己的 -->
+        <div id="coze-chat-container">
+          <!-- 若你已有 Coze 官方安装代码，建议保留以下变量区并替换值；
+               这样聊天框才会显示在这个容器里，不会变成右下角悬浮球。 -->
+          <script src="https://lf-cdn.coze.cn/obj/unpkg/flow-platform/chat-app-sdk/1.2.0-beta.19/libs/cn/index.js"></script>
+          <script>
+            (function () {
+              // ⚠️ 请替换为你自己的 Bot ID 和 PAT token（从扣子后台发布页复制）
+              var BOT_ID = '7653761061220843547';
+              var TOKEN  = 'pat_hEYmk4YUiv317BfoX49n4HmT6Pn22a6bEt7ou1FPqdkUr9ZtoHiWB9gYHQbL0V1f';
+
+              try {
+                window.cozeClient = new CozeWebSDK.WebChatClient({
+                  config: {
+                    bot_id: BOT_ID,
+                  },
+                  componentProps: {
+                    title: '小宇',
+                  },
+                  auth: {
+                    type: 'token',
+                    token: TOKEN,
+                    onRefreshToken: function () {
+                      return TOKEN;
+                    }
+                  },
+                  ui: {
+                    base: {
+                      layout: 'mobile', // 移动端布局，自动撑满容器
+                      lang: 'zh-CN',
+                      zIndex: 50        // 低于仪式/弹窗遮罩
+                    },
+                    header: {
+                      isShow: true,
+                      isNeedClose: false // 共用容器时不需要关闭按钮
+                    },
+                    asstBtn: {
+                      isNeed: false     // 不要右下角悬浮球
+                    },
+                    footer: {
+                      isShow: false     // 隐藏底部 Powered by 文案
+                    },
+                    chatBot: {
+                      title: '小宇',
+                      el: document.querySelector('#coze-chat-container')
+                    }
+                  }
+                });
+
+                // 初始化后立即在容器内显示聊天框
+                if (window.cozeClient && window.cozeClient.showChatBot) {
+                  window.cozeClient.showChatBot();
+                }
+
+                // 监听 SDK 就绪/错误事件，方便排查“稍后重试”等问题
+                if (window.cozeClient && window.cozeClient.on && CozeWebSDK.Event) {
+                  if (CozeWebSDK.Event.Ready) {
+                    window.cozeClient.on(CozeWebSDK.Event.Ready, function () {
+                      console.log('[Coze] SDK 已就绪');
+                    });
+                  }
+                  if (CozeWebSDK.Event.Error) {
+                    window.cozeClient.on(CozeWebSDK.Event.Error, function (err) {
+                      console.error('[Coze] SDK 错误：', err);
+                      var msg = (err && (err.message || err.msg || err.code || JSON.stringify(err))) || '连接小宇失败';
+                      document.getElementById('coze-chat-container').innerHTML =
+                        '<div style="padding:30px 20px;text-align:center;color:#ff9a9e;font-size:14px;line-height:1.8">' +
+                        '小宇连接失败：' + msg + '<br>' +
+                        '<small style="color:rgba(255,255,255,0.6)">请检查 bot_id / token / 发布状态，或按 F12 查看控制台详情</small>' +
+                        '</div>';
+                    });
+                  }
+                }
+              } catch (err) {
+                console.error('Coze SDK 初始化失败：', err);
+                document.getElementById('coze-chat-container').innerHTML =
+                  '<div style="padding:30px 20px;text-align:center;color:#ff9a9e;font-size:14px">Coze 初始化失败，请检查控制台错误信息</div>';
+              }
+            })();
+          </script>
+        </div>
+
+        <div class="chat-hint" id="chat-hint">小宇在听，安全地说出你的感受吧</div>
+      </section>
+
+      <!-- 鲜花卡池页 -->
+      <section class="page" id="flower-page">
+        <div id="flower-content">
+          <!-- JS 动态渲染许愿卡 -->
+        </div>
+
+        <div class="collected-section">
+          <div class="collected-title">🌸 已收集的卡组</div>
+          <div class="collected-list" id="collected-list">
+            <!-- JS 动态渲染已绽放卡牌 -->
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 底部导航 -->
+    <nav id="bottom-nav">
+      <div class="nav-item active" data-tab="cloud" onclick="switchTab('cloud')">
+        <span class="icon">🌤️</span>
+        <span>拨云见日</span>
+      </div>
+      <div class="nav-item" data-tab="flower" onclick="switchTab('flower')">
+        <span class="icon">🌸</span>
+        <span>鲜花卡池</span>
+      </div>
+      <div class="nav-item" data-tab="battle" onclick="switchTab('battle')">
+        <span class="icon">⚡️</span>
+        <span>灵感收集</span>
+      </div>
+    </nav>
+  </div>
+
+  <!-- 星球选择仪式 -->
+  <div id="ritual-overlay">
+    <div class="planet"></div>
+    <div class="ritual-title">你来自浩瀚宇宙的哪颗星？</div>
+
+    <div class="planet-wheel-wrap">
+      <div class="planet-wheel" id="planet-wheel">
+        <!-- JS 生成星球选项 -->
+      </div>
+    </div>
+
+    <div class="name-section" id="name-section">
+      <div class="name-label">你在地球上的真实名字是？</div>
+      <input type="text" class="name-input" id="user-name" placeholder="例如：小宇" maxlength="12" />
+      <button class="btn" id="btn-confirm-planet" onclick="confirmPlanet()">✨ 确认，进入地球Online</button>
+    </div>
+  </div>
+
+  <!-- 欢迎语 -->
+  <div class="welcome-message" id="welcome-message">
+    <div class="welcome-text" id="welcome-text"></div>
+  </div>
+
+  <!-- 通用弹窗 -->
+  <div id="modal-overlay" onclick="closeModalOnBackdrop(event)">
+    <div class="modal" id="modal" onclick="event.stopPropagation()">
+      <div class="modal-title" id="modal-title"></div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-actions" id="modal-actions"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast"></div>
+
+  <script>
+    /* ==================== 数据与常量 ==================== */
+    const STORAGE_KEYS = {
+      userInfo: 'earth_online_userInfo',
+      flowerCards: 'earth_online_flowerCards'
+    };
+
+    // 水果星球列表
+    const PLANETS = [
+      { name: '苹果星', emoji: '🍎' },
+      { name: '橙子星', emoji: '🍊' },
+      { name: '柠檬星', emoji: '🍋' },
+      { name: '蜜桃星', emoji: '🍑' },
+      { name: '蓝莓星', emoji: '🫐' },
+      { name: '西瓜星', emoji: '🍉' },
+      { name: '芒果星', emoji: '🥭' },
+      { name: '葡萄星', emoji: '🍇' }
+    ];
+
+    // 战斗口令
+    const BATTLE_TEXT = '小宇，小心又来了，我要战斗！';
+
+    let currentPlanetIndex = -1;
+    let flowerCards = [];
+    let userInfo = null;
+
+    /* ==================== localStorage 工具 ==================== */
+    function loadData() {
+      try {
+        const ui = localStorage.getItem(STORAGE_KEYS.userInfo);
+        if (ui) userInfo = JSON.parse(ui);
+      } catch (e) { userInfo = null; }
+
+      try {
+        const fc = localStorage.getItem(STORAGE_KEYS.flowerCards);
+        if (fc) flowerCards = JSON.parse(fc);
+      } catch (e) { flowerCards = []; }
+    }
+
+    function saveUserInfo() {
+      localStorage.setItem(STORAGE_KEYS.userInfo, JSON.stringify(userInfo));
+    }
+
+    function saveFlowerCards() {
+      localStorage.setItem(STORAGE_KEYS.flowerCards, JSON.stringify(flowerCards));
+    }
+
+    /* ==================== 初始化 ==================== */
+    document.addEventListener('DOMContentLoaded', () => {
+      createStars();
+      loadData();
+      renderPlanetWheel();
+
+      if (userInfo && userInfo.planet && userInfo.name) {
+        // 已有用户信息，直接进入主界面
+        document.getElementById('ritual-overlay').classList.add('hidden');
+        renderFlowerPage();
+        renderCollectedCards();
+        switchTab('cloud');
+      } else {
+        // 首次打开，显示星球选择仪式
+        document.getElementById('ritual-overlay').classList.remove('hidden');
+      }
+    });
+
+    /* ==================== 星空背景 ==================== */
+    function createStars() {
+      const container = document.getElementById('stars');
+      const count = 60;
+      for (let i = 0; i < count; i++) {
+        const star = document.createElement('div');
+        star.className = 'star';
+        const size = Math.random() * 2 + 1;
+        star.style.width = size + 'px';
+        star.style.height = size + 'px';
+        star.style.left = Math.random() * 100 + 'vw';
+        star.style.top = Math.random() * 100 + 'vh';
+        star.style.animationDelay = Math.random() * 3 + 's';
+        star.style.opacity = Math.random() * 0.6 + 0.2;
+        container.appendChild(star);
+      }
+    }
+
+    /* ==================== 星球选择仪式 ==================== */
+    function renderPlanetWheel() {
+      const wheel = document.getElementById('planet-wheel');
+      wheel.innerHTML = '';
+      PLANETS.forEach((p, idx) => {
+        const el = document.createElement('div');
+        el.className = 'planet-option' + (idx === 0 ? ' selected' : '');
+        el.dataset.index = idx;
+        el.innerHTML = `<span class="planet-emoji">${p.emoji}</span><span>${p.name}</span>`;
+        el.addEventListener('click', () => selectPlanet(idx));
+        wheel.appendChild(el);
+      });
+      selectPlanet(0);
+    }
+
+    function selectPlanet(index) {
+      currentPlanetIndex = index;
+      const options = document.querySelectorAll('.planet-option');
+      options.forEach((opt, idx) => {
+        if (idx === index) {
+          opt.classList.add('selected');
+          // 让选中的项滚动到中间
+          opt.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        } else {
+          opt.classList.remove('selected');
+        }
+      });
+      // 显示名字输入区
+      document.getElementById('name-section').classList.add('visible');
+    }
+
+    function confirmPlanet() {
+      const nameInput = document.getElementById('user-name');
+      const name = nameInput.value.trim();
+      if (!name) {
+        showToast('请告诉小宇你的名字 ✨');
+        nameInput.focus();
+        return;
+      }
+      const planet = PLANETS[currentPlanetIndex].name;
+      userInfo = { planet, name };
+      saveUserInfo();
+
+      // 显示欢迎语
+      const welcomeText = `来自 ${planet} 的 ${name}，小宇一直在等你。<br>欢迎来到地球Online。`;
+      const welcomeEl = document.getElementById('welcome-text');
+      welcomeEl.innerHTML = welcomeText;
+      const welcomeOverlay = document.getElementById('welcome-message');
+      welcomeOverlay.classList.add('visible');
+
+      setTimeout(() => {
+        welcomeOverlay.classList.remove('visible');
+        document.getElementById('ritual-overlay').classList.add('hidden');
+        renderFlowerPage();
+        renderCollectedCards();
+        switchTab('cloud');
+      }, 2200);
+    }
+
+    /* ==================== 底部导航与标签切换 ==================== */
+    function switchTab(tab) {
+      // 更新导航高亮
+      document.querySelectorAll('.nav-item').forEach(item => {
+        item.classList.toggle('active', item.dataset.tab === tab);
+      });
+
+      const chatPage = document.getElementById('chat-page');
+      const flowerPage = document.getElementById('flower-page');
+      const header = document.getElementById('page-header');
+      const chatHint = document.getElementById('chat-hint');
+
+      if (tab === 'flower') {
+        flowerPage.classList.add('active');
+        chatPage.classList.remove('active');
+        header.textContent = '🌸 鲜花卡池 · 许愿池';
+      } else {
+        // 拨云见日与灵感收集共用 chat-page
+        chatPage.classList.add('active');
+        flowerPage.classList.remove('active');
+        chatPage.dataset.mode = tab; // cloud 或 battle
+
+        if (tab === 'cloud') {
+          header.textContent = '🌤️ 拨云见日 · 和小宇一起释放情绪';
+          chatHint.textContent = '小宇在听，安全地说出你的感受吧';
+        } else {
+          header.textContent = '⚡️ 灵感收集 · 与小心对战';
+          chatHint.textContent = '在聊天里打出你的招式，小宇会帮你反击';
+        }
+
+        // 切回聊天页时，确保 Coze 聊天框重新显示在容器内
+        setTimeout(() => {
+          if (window.cozeClient && typeof window.cozeClient.showChatBot === 'function') {
+            window.cozeClient.showChatBot();
+          }
+        }, 50);
+      }
+    }
+
+    /* ==================== 鲜花卡池逻辑 ==================== */
+    function getCurrentWish() {
+      return flowerCards.find(c => c.status === 'wishing');
+    }
+
+    function getCollectedCards() {
+      return flowerCards.filter(c => c.status === 'bloomed');
+    }
+
+    function renderFlowerPage() {
+      const container = document.getElementById('flower-content');
+      const current = getCurrentWish();
+
+      if (!current) {
+        container.innerHTML = `
+          <div class="flower-empty glass-card">
+            <p>池中还没有愿望。<br>种下一颗种子，让小宇陪你一起浇灌它。</p>
+            <input type="text" class="flower-input" id="new-wish-input" placeholder="你的愿望是什么？" maxlength="40" />
+            <button class="btn" onclick="createWish()">🌱 种下种子</button>
+          </div>
+        `;
+      } else {
+        container.innerHTML = `
+          <div class="wish-card glass-card">
+            <div class="wish-title">${current.title}</div>
+            <div class="wish-meta">${current.description || '这是一颗正在生长的愿望'}</div>
+            <div class="progress-wrap"><div class="progress-bar" id="wish-progress" style="width:${current.inspiration}%;"></div></div>
+            <div class="progress-text">灵感值 ${current.inspiration}/100</div>
+            <div class="card-actions">
+              <button class="btn" onclick="openChargeModal()">⚡️ 为愿望充能</button>
+              <button class="btn secondary" onclick="deleteCurrentWish()">🍃 放下这个愿望</button>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function renderCollectedCards() {
+      const list = document.getElementById('collected-list');
+      const collected = getCollectedCards();
+      if (collected.length === 0) {
+        list.innerHTML = `<div class="hint" style="width:100%">还没有已绽放的卡牌，继续浇灌愿望吧</div>`;
+        return;
+      }
+      list.innerHTML = collected.map(card => `
+        <div class="mini-card">
+          <div class="mini-card-name">${card.cardName || card.title}</div>
+          <div class="mini-card-status">已绽放 🌸</div>
+        </div>
+      `).join('');
+    }
+
+    function createWish() {
+      const input = document.getElementById('new-wish-input');
+      const title = input.value.trim();
+      if (!title) {
+        showToast('先写下你的愿望吧 🌸');
+        input.focus();
+        return;
+      }
+      const newCard = {
+        id: Date.now().toString(),
+        title,
+        description: '',
+        inspiration: 0,
+        status: 'wishing',
+        cardName: ''
+      };
+      flowerCards.push(newCard);
+      saveFlowerCards();
+      renderFlowerPage();
+      showToast('种子已种下 ✨');
+    }
+
+    function deleteCurrentWish() {
+      const current = getCurrentWish();
+      if (!current) return;
+      if (!confirm('确定要放下这个愿望吗？它会从池中消失。')) return;
+      flowerCards = flowerCards.filter(c => c.id !== current.id);
+      saveFlowerCards();
+      renderFlowerPage();
+    }
+
+    /* ==================== 许愿卡充能流程 ==================== */
+    let chargeAnswers = { action: '', grasp: 5, control: 5 };
+
+    function openChargeModal() {
+      const current = getCurrentWish();
+      if (!current) return;
+      chargeAnswers = { action: '', grasp: 5, control: 5 };
+      showChargeStep1();
+    }
+
+    function showChargeStep1() {
+      openModal({
+        title: '为愿望充能 (1/3)',
+        body: `
+          <label class="modal-label">今天为这个目标做了什么小事？</label>
+          <textarea class="modal-textarea" id="charge-action" placeholder="哪怕只是查了一个资料、想了三分钟，也算数"></textarea>
+        `,
+        actions: [
+          { text: '下一步', type: 'primary', onClick: () => {
+            const action = document.getElementById('charge-action').value.trim();
+            if (!action) { showToast('写一件小事，给自己一点肯定 ✨'); return; }
+            chargeAnswers.action = action;
+            showChargeStep2();
+          }}
+        ]
+      });
+    }
+
+    function showChargeStep2() {
+      openModal({
+        title: '为愿望充能 (2/3)',
+        body: `
+          <label class="modal-label">想到它时，你的抓取感有多强？</label>
+          <div class="range-row">
+            <span>1 很轻</span>
+            <input type="range" class="range-slider" id="charge-grasp" min="1" max="10" value="5" oninput="document.getElementById('grasp-val').textContent=this.value">
+            <span class="range-value" id="grasp-val">5</span>
+            <span>10 很强</span>
+          </div>
+        `,
+        actions: [
+          { text: '下一步', type: 'primary', onClick: () => {
+            chargeAnswers.grasp = parseInt(document.getElementById('charge-grasp').value, 10);
+            showChargeStep3();
+          }}
+        ]
+      });
+    }
+
+    function showChargeStep3() {
+      openModal({
+        title: '为愿望充能 (3/3)',
+        body: `
+          <label class="modal-label">控制感呢？</label>
+          <div class="range-row">
+            <span>1 很低</span>
+            <input type="range" class="range-slider" id="charge-control" min="1" max="10" value="5" oninput="document.getElementById('control-val').textContent=this.value">
+            <span class="range-value" id="control-val">5</span>
+            <span>10 很高</span>
+          </div>
+        `,
+        actions: [
+          { text: '完成充能', type: 'primary', onClick: submitCharge }
+        ]
+      });
+    }
+
+    function submitCharge() {
+      chargeAnswers.control = parseInt(document.getElementById('charge-control').value, 10);
+      const current = getCurrentWish();
+      if (!current) return;
+
+      current.inspiration = Math.min(100, current.inspiration + 15);
+      saveFlowerCards();
+      closeModal();
+      renderFlowerPage();
+      showToast('你正在温柔地靠近它 ✨');
+
+      if (current.inspiration >= 100) {
+        setTimeout(showBloomPrompt, 500);
+      }
+    }
+
+    function showBloomPrompt() {
+      openModal({
+        title: '灵感已满！',
+        body: `<p style="text-align:center;line-height:1.7">这张许愿卡是否已在你的生活中开始显形？</p>`,
+        actions: [
+          { text: '是，它落地了', type: 'primary', onClick: showNameCardPrompt },
+          { text: '还没，再等等', type: 'secondary', onClick: () => {
+            const current = getCurrentWish();
+            if (current) {
+              current.inspiration = Math.max(0, current.inspiration - 20);
+              saveFlowerCards();
+              renderFlowerPage();
+              showToast('没关系，灵感保留，继续积累 🌱');
+            }
+            closeModal();
+          }}
+        ]
+      });
+    }
+
+    function showNameCardPrompt() {
+      openModal({
+        title: '为这张卡牌命名',
+        body: `
+          <label class="modal-label">它绽放后的名字是？</label>
+          <input type="text" class="modal-input" id="card-name-input" placeholder="例如：自由画笔·初芒" maxlength="20" />
+        `,
+        actions: [
+          { text: '确认绽放', type: 'primary', onClick: () => {
+            const name = document.getElementById('card-name-input').value.trim();
+            if (!name) { showToast('给绽放的卡取个名字吧 🌸'); return; }
+            const current = getCurrentWish();
+            if (current) {
+              current.status = 'bloomed';
+              current.cardName = name;
+              saveFlowerCards();
+              renderFlowerPage();
+              renderCollectedCards();
+              showToast(`「${name}」已绽放 🌸`);
+            }
+            closeModal();
+          }}
+        ]
+      });
+    }
+
+    /* ==================== 灵感收集：召唤小心 ==================== */
+    function summonCare() {
+      // 1. 如果 Coze SDK 已经初始化并保存到 window.cozeClient，优先调用它的 API
+      if (window.cozeClient) {
+        // 先确保聊天框是显示状态
+        if (typeof window.cozeClient.showChatBot === 'function') {
+          window.cozeClient.showChatBot();
+        }
+        // 尝试自动发送（不同版本方法名可能不同，sendMessage / sendTextMessage）
+        const sendFn = window.cozeClient.sendMessage || window.cozeClient.sendTextMessage;
+        if (typeof sendFn === 'function') {
+          try {
+            sendFn.call(window.cozeClient, BATTLE_TEXT);
+            showToast('已向小宇发送战斗口令 ⚡️');
+            return;
+          } catch (e) {
+            // 方法存在但调用失败，继续走复制方案
+          }
+        }
+      }
+
+      // 2. 回退：复制口令到剪贴板，引导用户粘贴发送
+      copyToClipboard(BATTLE_TEXT);
+      openModal({
+        title: '召唤小心',
+        body: `
+          <p style="text-align:center;line-height:1.7">
+            战斗口令已复制：<br>
+            <strong style="color:var(--accent)">「${BATTLE_TEXT}」</strong>
+          </p>
+          <p class="hint">请粘贴到上面的聊天框里发送，小宇会立刻接招 ⚡️</p>
+        `,
+        actions: [
+          { text: '知道了', type: 'primary', onClick: closeModal }
+        ]
+      });
+    }
+
+    function copyToClipboard(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+    }
+
+    /* ==================== 通用弹窗工具 ==================== */
+    let modalCloseCallback = null;
+
+    function openModal({ title, body, actions }) {
+      const overlay = document.getElementById('modal-overlay');
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = body;
+
+      const actionsEl = document.getElementById('modal-actions');
+      actionsEl.innerHTML = '';
+      actions.forEach(action => {
+        const btn = document.createElement('button');
+        btn.className = 'btn' + (action.type === 'secondary' ? ' secondary' : '');
+        btn.textContent = action.text;
+        btn.onclick = action.onClick;
+        actionsEl.appendChild(btn);
+      });
+
+      overlay.classList.add('visible');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-overlay').classList.remove('visible');
+    }
+
+    function closeModalOnBackdrop(e) {
+      if (e.target.id === 'modal-overlay') closeModal();
+    }
+
+    /* ==================== Toast 工具 ==================== */
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('visible');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('visible'), 2200);
+    }
+  </script>
+</body>
+</html>
