@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌸 目标许愿池 - TERMINAL</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --terminal-bg: #0d1117;
+            --terminal-bg-light: #161b22;
+            --phosphor-main: #00ff00;
+            --phosphor-dim: rgba(0, 255, 0, 0.55);
+            --phosphor-dark: rgba(0, 255, 0, 0.18);
+            --phosphor-amber: #ffb000;
+            --alert: #ff3b30;
+            --font-stack: 'xiangsu', 'VT323', 'Courier Prime', monospace;
+            --glow: 0 0 10px var(--phosphor-main);
+        }
+
+        @font-face {
+            font-family: 'xiangsu';
+            src: url('xiangsu.woff2') format('woff2'),
+                 url('xiangsu.ttf') format('truetype'),
+                 url('xiangsu.otf') format('opentype');
+            font-weight: normal;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html {
+            scrollbar-width: thin;
+            scrollbar-color: var(--phosphor-main) #000;
+        }
+
+        body {
+            background-color: var(--terminal-bg);
+            color: var(--phosphor-main);
+            font-family: var(--font-stack);
+            font-size: 18px;
+            line-height: 1.4;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            text-shadow: 0 0 4px rgba(0, 255, 0, 0.6), 0 0 8px rgba(0, 255, 0, 0.3);
+            overflow: hidden;
+            height: 100vh;
+            animation: screenFlicker 5s infinite;
+        }
+
+        ::selection {
+            background: var(--phosphor-main);
+            color: var(--terminal-bg);
+            text-shadow: none;
+        }
+
+        .crt-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            pointer-events: none;
+            z-index: 9999;
+            background:
+                linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.45) 50%),
+                linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.03));
+            background-size: 100% 3px, 4px 100%;
+        }
+
+        .crt-overlay::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle, rgba(0,0,0,0) 60%, rgba(0,0,0,0.55) 100%);
+        }
+
+        @keyframes screenFlicker {
+            0%, 100% { opacity: 1; }
+            5% { opacity: 0.98; }
+            10% { opacity: 1; }
+            52% { opacity: 0.99; }
+            54% { opacity: 1; }
+            92% { opacity: 0.97; }
+            94% { opacity: 1; }
+        }
+
+        ::-webkit-scrollbar {
+            width: 12px; height: 12px;
+        }
+        ::-webkit-scrollbar-track { background: #000; }
+        ::-webkit-scrollbar-thumb {
+            background: var(--phosphor-main);
+            border-radius: 0;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #fff;
+            box-shadow: var(--glow);
+        }
+
+        header {
+            background: var(--terminal-bg-light);
+            border-bottom: 2px solid var(--phosphor-main);
+            padding: 12px 24px;
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 4px 20px rgba(0, 255, 0, 0.1);
+        }
+
+        .logo {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--phosphor-main);
+            justify-self: start;
+        }
+
+        nav {
+            justify-self: center;
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        nav a {
+            color: var(--phosphor-dim);
+            text-decoration: none;
+            padding: 6px 12px;
+            border: 1px solid var(--phosphor-dark);
+            transition: all 0.2s;
+        }
+
+        nav a:hover, nav a.active {
+            color: var(--terminal-bg);
+            background: var(--phosphor-main);
+            border-color: var(--phosphor-main);
+            box-shadow: var(--glow);
+            text-decoration: none;
+        }
+
+        .header-status {
+            font-size: 15px;
+            color: var(--phosphor-dim);
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-self: end;
+        }
+
+        .inspiration-badge {
+            color: var(--phosphor-amber);
+            text-shadow: 0 0 8px var(--phosphor-amber);
+        }
+
+        .page-wrapper {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        .main-container {
+            display: flex;
+            gap: 20px;
+            flex: 1;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        .section-box {
+            border: 2px solid var(--phosphor-main);
+            background: rgba(0, 255, 0, 0.02);
+            box-shadow: inset 0 0 30px rgba(0, 255, 0, 0.04), 0 0 15px rgba(0, 255, 0, 0.08);
+            position: relative;
+            padding: 20px;
+        }
+
+        .section-box::before {
+            content: '+';
+            position: absolute;
+            top: -12px;
+            left: 16px;
+            background: var(--terminal-bg);
+            padding: 0 6px;
+            color: var(--phosphor-main);
+            font-size: 16px;
+        }
+
+        .panel-title {
+            font-size: 20px;
+            color: var(--phosphor-amber);
+            margin-bottom: 16px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed var(--phosphor-dark);
+            text-shadow: 0 0 8px var(--phosphor-amber);
+        }
+
+        .left-panel {
+            flex: 1;
+            max-width: 380px;
+            display: flex;
+            flex-direction: column;
+            min-width: 260px;
+            overflow: hidden;
+        }
+
+        .wish-directory {
+            margin-bottom: 20px;
+            max-height: 40%;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .menu-item {
+            padding: 10px 12px;
+            border: 1px solid var(--phosphor-dark);
+            margin-bottom: 8px;
+            color: var(--phosphor-dim);
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .menu-item:hover, .menu-item.active {
+            border-color: var(--phosphor-main);
+            color: var(--terminal-bg);
+            background: var(--phosphor-main);
+            box-shadow: var(--glow);
+        }
+
+        .menu-item .pct {
+            font-size: 13px;
+            color: var(--phosphor-amber);
+        }
+
+        .menu-item:hover .pct, .menu-item.active .pct {
+            color: var(--terminal-bg);
+        }
+
+        .add-wish-btn {
+            text-align: center;
+            border-style: dashed;
+        }
+
+        .collected-section {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 6px;
+        }
+
+        .collected-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 12px;
+        }
+
+        .mini-card {
+            border: 1px solid var(--phosphor-dark);
+            padding: 12px;
+            text-align: center;
+            background: rgba(0, 255, 0, 0.02);
+            transition: transform 0.2s;
+        }
+
+        .mini-card:hover {
+            border-color: var(--phosphor-main);
+            transform: translateY(-3px);
+            box-shadow: var(--glow);
+        }
+
+        .mini-card-name {
+            font-size: 15px;
+            color: var(--phosphor-amber);
+            margin-bottom: 6px;
+            text-shadow: 0 0 6px var(--phosphor-amber);
+        }
+
+        .mini-card-meta {
+            font-size: 13px;
+            color: var(--phosphor-dim);
+            text-transform: none;
+        }
+
+        .mini-card-skill {
+            font-size: 12px;
+            color: var(--phosphor-main);
+            margin-top: 4px;
+        }
+
+        .mini-card-inspiration {
+            font-size: 13px;
+            color: var(--phosphor-dim);
+            margin-top: 6px;
+        }
+
+        .empty-tip {
+            color: var(--phosphor-dim);
+            font-size: 15px;
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        .right-panel {
+            flex: 2.5;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            position: relative;
+            z-index: 10000;
+        }
+
+        .right-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            position: relative;
+            overflow-y: hidden;
+        }
+
+        .bottom-rule-tip {
+            flex-shrink: 0;
+            border-top: 1px dashed var(--phosphor-amber);
+            background: var(--terminal-bg-light);
+            padding: 10px 20px;
+            color: var(--phosphor-dim);
+            font-size: 13px;
+            line-height: 1.5;
+            text-transform: none;
+        }
+        .bottom-rule-tip .rule-tip-content {
+            margin-top: 6px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--phosphor-amber);
+            font-size: 16px;
+        }
+
+        .hint-text {
+            font-size: 13px;
+            color: var(--phosphor-dim);
+            text-transform: none;
+            margin-top: 6px;
+            margin-bottom: 12px;
+        }
+
+        .rule-tip {
+            border: 1px dashed var(--phosphor-amber);
+            padding: 14px 16px;
+            margin-bottom: 18px;
+            color: var(--phosphor-dim);
+            font-size: 14px;
+            line-height: 1.6;
+            text-transform: none;
+        }
+        .rule-tip strong {
+            color: var(--phosphor-amber);
+        }
+        .rule-tip .quote {
+            margin-top: 10px;
+            color: var(--phosphor-main);
+            font-style: italic;
+        }
+        .rule-tip-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+        .rule-tip-header-title {
+            color: var(--phosphor-amber);
+            font-weight: 700;
+        }
+        .rule-tip-toggle {
+            background: transparent;
+            border: 1px solid var(--phosphor-dark);
+            color: var(--phosphor-dim);
+            font-family: var(--font-stack);
+            font-size: 12px;
+            padding: 2px 8px;
+            cursor: pointer;
+        }
+        .rule-tip-toggle:hover {
+            border-color: var(--phosphor-main);
+            color: var(--phosphor-main);
+        }
+        .rule-tip-content.collapsed {
+            display: none;
+        }
+
+        .landed-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 14px 0;
+            font-size: 16px;
+            text-transform: none;
+            cursor: pointer;
+        }
+        .landed-toggle input[type="checkbox"] {
+            width: 18px; height: 18px;
+            accent-color: var(--phosphor-main);
+            cursor: pointer;
+        }
+
+        .discount-badge {
+            display: inline-block;
+            color: var(--phosphor-amber);
+            border: 1px solid var(--phosphor-amber);
+            padding: 2px 6px;
+            font-size: 12px;
+            margin-left: 8px;
+        }
+
+        .terminal-input, .terminal-textarea {
+            width: 100%;
+            background: #000;
+            border: 1px solid var(--phosphor-dark);
+            padding: 10px 14px;
+            color: var(--phosphor-main);
+            font-family: var(--font-stack);
+            font-size: 16px;
+            outline: none;
+            text-transform: none;
+        }
+
+        .terminal-textarea {
+            resize: none;
+            min-height: 80px;
+        }
+
+        .terminal-input::placeholder, .terminal-textarea::placeholder {
+            color: var(--phosphor-dim);
+            text-transform: uppercase;
+        }
+
+        .terminal-input:focus, .terminal-textarea:focus {
+            border-color: var(--phosphor-main);
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.3);
+        }
+
+        .range-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 6px;
+        }
+
+        .range-slider {
+            flex: 1;
+            -webkit-appearance: none;
+            height: 8px;
+            background: var(--phosphor-dark);
+            outline: none;
+        }
+
+        .range-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: var(--phosphor-main);
+            cursor: pointer;
+            box-shadow: var(--glow);
+        }
+
+        .range-value {
+            min-width: 36px;
+            text-align: center;
+            color: var(--phosphor-amber);
+            font-size: 18px;
+        }
+
+        .btn {
+            display: inline-block;
+            background: transparent;
+            color: var(--phosphor-main);
+            border: 2px solid var(--phosphor-main);
+            padding: 10px 24px;
+            font-family: var(--font-stack);
+            font-size: 17px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn:hover {
+            background: var(--phosphor-main);
+            color: var(--terminal-bg);
+            box-shadow: var(--glow);
+        }
+
+        .btn-block {
+            display: block;
+            width: 100%;
+            text-align: center;
+        }
+
+        .btn.secondary {
+            color: var(--phosphor-amber);
+            border-color: var(--phosphor-amber);
+        }
+
+        .btn.secondary:hover {
+            background: var(--phosphor-amber);
+            color: var(--terminal-bg);
+        }
+
+        .btn.danger {
+            color: var(--alert);
+            border-color: var(--alert);
+        }
+
+        .btn.danger:hover {
+            background: var(--alert);
+            color: #fff;
+        }
+
+        .relogin-btn {
+            background: transparent;
+            color: var(--phosphor-main);
+            border: 1px solid var(--phosphor-main);
+            padding: 4px 10px;
+            font-family: var(--font-stack);
+            font-size: 13px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .relogin-btn:hover {
+            background: var(--phosphor-main);
+            color: var(--terminal-bg);
+            box-shadow: var(--glow);
+        }
+
+        .wish-card {
+            border: 2px solid var(--phosphor-main);
+            padding: 24px;
+            text-align: center;
+            background: rgba(0, 255, 0, 0.03);
+            box-shadow: var(--glow);
+        }
+
+        .wish-title {
+            font-size: 26px;
+            color: var(--phosphor-amber);
+            margin-bottom: 12px;
+            text-shadow: 0 0 10px var(--phosphor-amber);
+        }
+
+        .wish-meta {
+            font-size: 14px;
+            color: var(--phosphor-dim);
+            margin-bottom: 20px;
+            text-transform: none;
+        }
+
+        .metric-label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 15px;
+        }
+
+        .bar {
+            border: 2px solid var(--phosphor-main);
+            padding: 3px;
+            background: #000;
+            display: flex;
+            align-items: center;
+        }
+
+        .bar-fill {
+            height: 22px;
+            background: var(--phosphor-main);
+            box-shadow: 0 0 10px var(--phosphor-main), 0 0 20px rgba(0,255,0,0.4);
+            position: relative;
+            transition: width 0.5s ease;
+        }
+
+        .bar-fill::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(
+                90deg,
+                transparent,
+                transparent 8px,
+                rgba(0, 0, 0, 0.3) 8px,
+                rgba(0, 0, 0, 0.3) 16px
+            );
+        }
+
+        .metric-value {
+            margin-left: 12px;
+            min-width: 50px;
+            font-size: 18px;
+        }
+
+        .action-btns {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .action-btns .btn {
+            flex: 1;
+            min-width: 140px;
+        }
+
+        .encourage {
+            margin-top: 16px;
+            padding: 14px;
+            border: 1px dashed var(--phosphor-dark);
+            color: var(--phosphor-dim);
+            font-size: 15px;
+            text-transform: none;
+            display: none;
+        }
+
+        .encourage.show { display: block; }
+
+        .diary-preview {
+            margin-top: 16px;
+            padding: 12px;
+            border: 1px dashed var(--phosphor-dark);
+            max-height: 120px;
+            overflow-y: auto;
+            text-align: left;
+        }
+
+        .diary-entry {
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: var(--phosphor-dim);
+            text-transform: none;
+            border-bottom: 1px solid var(--phosphor-dark);
+            padding-bottom: 6px;
+        }
+
+        .diary-entry .time {
+            color: var(--phosphor-amber);
+            font-size: 12px;
+            margin-right: 8px;
+        }
+
+        .modal-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(13, 17, 23, 0.97);
+            border: 2px solid var(--phosphor-main);
+            display: none;
+            flex-direction: column;
+            padding: 24px;
+            z-index: 10;
+            overflow-y: auto;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-title {
+            font-size: 22px;
+            color: var(--phosphor-amber);
+            margin-bottom: 20px;
+            text-shadow: 0 0 8px var(--phosphor-amber);
+        }
+
+        .modal-sub {
+            font-size: 14px;
+            color: var(--phosphor-dim);
+            text-transform: none;
+            margin-bottom: 20px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .modal-actions .btn {
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .stat-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .stat-name {
+            min-width: 70px;
+            color: var(--phosphor-amber);
+        }
+
+        .stat-sum {
+            margin-top: 20px;
+            padding-top: 14px;
+            border-top: 1px dashed var(--phosphor-dark);
+            color: var(--phosphor-main);
+            font-size: 18px;
+        }
+
+        .card-detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px dashed var(--phosphor-dark);
+            font-size: 16px;
+        }
+
+        .detail-key { color: var(--phosphor-amber); }
+        .detail-value { color: var(--phosphor-dim); text-transform: none; }
+
+        @media (max-width: 860px) {
+            .main-container {
+                flex-direction: column;
+                overflow-y: auto;
+            }
+            .left-panel {
+                max-width: 100%;
+                flex: none;
+                max-height: 40vh;
+            }
+            .right-panel {
+                flex: none;
+                min-height: 55vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="crt-overlay"></div>
+
+    <div class="page-wrapper">
+        <header>
+            <div class="logo">[ 🌸 目标许愿池 ]</div>
+            <nav>
+                <a href="1.html">./拨云见日</a>
+                <a href="2.html" class="active">./鲜花卡池</a>
+                <a href="3.html">./灵感收集</a>
+            </nav>
+            <div class="header-status">
+                <span class="inspiration-badge">灵感值: <span id="inspirationDisplay">0</span></span>
+                <span>用户: <span id="userDisplay">ROOT</span></span>
+                <span>母星: <span id="planetDisplay">--</span></span>
+                <span class="blink">状态: ONLINE</span>
+                <button class="relogin-btn" onclick="relogin()">[ 重新登录 ]</button>
+            </div>
+        </header>
+
+        <div class="main-container">
+            <!-- 左栏：愿望目录 + 已收集卡组 -->
+            <aside class="left-panel section-box">
+                <div class="panel-title">&gt; 愿望目录</div>
+                <div class="wish-directory" id="wishDirectory">
+                    <div class="empty-tip">[ 暂无愿望 ]</div>
+                </div>
+
+                <div class="panel-title">&gt; 已收集卡组</div>
+                <div class="collected-section" id="collectedSection">
+                    <div class="empty-tip">[ 暂无卡牌 ]</div>
+                </div>
+            </aside>
+
+            <!-- 右栏：许愿池控制台 -->
+            <section class="right-panel section-box">
+                <div class="panel-title">&gt; 许愿池控制台</div>
+                <div class="right-content" id="rightContent">
+
+                    <!-- 创建愿望 -->
+                    <div id="createForm">
+                        <div class="form-group">
+                            <label class="form-label">目标名称</label>
+                            <input type="text" class="terminal-input" id="wishNameInput" placeholder="例如：拿到录取通知书 / 抢到见面会门票">
+                            <div class="hint-text">请以类似于"拿到录取通知书""抢到见面会门票"等格式填写</div>
+                        </div>
+                        <button class="btn btn-block" onclick="createWish()">[ 种下种子 ]</button>
+                    </div>
+
+                    <!-- 愿望详情 -->
+                    <div id="wishDetail" style="display:none;">
+                        <div class="wish-card">
+                            <div class="wish-title" id="detailTitle">--</div>
+                            <div class="wish-meta" id="detailMeta">status: WISHING // 正在生长中</div>
+                            <div class="metric">
+                                <span class="metric-label">灵感值</span>
+                                <div class="bar">
+                                    <div class="bar-fill" id="inspirationBar" style="width:0%"></div>
+                                    <span class="metric-value" id="inspirationValue">0%</span>
+                                </div>
+                            </div>
+
+                            <div class="diary-preview" id="diaryPreview">
+                                <div class="empty-tip" style="padding:0;">[ 暂无日记 ]</div>
+                            </div>
+
+                            <div class="action-btns">
+                                <button class="btn" onclick="openDiaryModal()">[ 日记 ]</button>
+                                <button class="btn" onclick="openChargeModal()">[ 为愿望充能 ]</button>
+                            </div>
+                        </div>
+
+                        <div class="encourage" id="encourageBox"></div>
+                    </div>
+
+                    <!-- 充能弹窗 -->
+                    <div class="modal-overlay" id="chargeModal">
+                        <div class="modal-title">&gt; 为愿望充能</div>
+                        <div class="form-group">
+                            <label class="form-label">今天做了什么事？</label>
+                            <input type="text" class="terminal-input" id="chargeEvent" placeholder="例如：完成了项目原型、运动了30分钟...">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">抓取感 (1-10)</label>
+                            <div class="range-row">
+                                <input type="range" class="range-slider" id="chargeGrasp" min="1" max="10" value="5" oninput="updateRangeValue(this, 'graspValue')">
+                                <span class="range-value" id="graspValue">5</span>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">控制感 (1-10)</label>
+                            <div class="range-row">
+                                <input type="range" class="range-slider" id="chargeControl" min="1" max="10" value="5" oninput="updateRangeValue(this, 'controlValue')">
+                                <span class="range-value" id="controlValue">5</span>
+                            </div>
+                            <div class="hint-text">提示：抓取感 + 控制感总分越高，本次充能增加越少；再高也会加。</div>
+                        </div>
+                        <button class="btn btn-block" onclick="submitCharge()">[ 确认充能 ]</button>
+                    </div>
+
+                    <!-- 落地选择弹窗 -->
+                    <div class="modal-overlay" id="landModal">
+                        <div class="modal-title">&gt; 灵感值已满，是否生成卡牌？</div>
+                        <div class="modal-sub">即使 3D 世界尚未落地，也可以先收入卡组（数值暂时按 80% 计算），之后勾选「已落地」即可恢复全额数值。不要被 3D 牵绊住脚步。</div>
+                        <div class="modal-actions">
+                            <button class="btn" onclick="openAssessmentModal()">[ 生成卡牌 ]</button>
+                            <button class="btn danger" onclick="declineLand()">[ 再等等 ]</button>
+                        </div>
+                    </div>
+
+                    <!-- 素质评估弹窗 -->
+                    <div class="modal-overlay" id="assessmentModal">
+                        <div class="modal-title">&gt; 素质评估</div>
+                        <div class="modal-sub">为这张卡牌从以下维度打分（0-100）</div>
+
+                        <div class="stat-row">
+                            <span class="stat-name">智力</span>
+                            <input type="range" class="range-slider" id="statIntel" min="0" max="100" value="50" oninput="updateRangeValue(this, 'valIntel'); updateStatSum();">
+                            <span class="range-value" id="valIntel">50</span>
+                        </div>
+                        <div class="stat-row">
+                            <span class="stat-name">谋略</span>
+                            <input type="range" class="range-slider" id="statStrategy" min="0" max="100" value="50" oninput="updateRangeValue(this, 'valStrategy'); updateStatSum();">
+                            <span class="range-value" id="valStrategy">50</span>
+                        </div>
+                        <div class="stat-row">
+                            <span class="stat-name">财富</span>
+                            <input type="range" class="range-slider" id="statWealth" min="0" max="100" value="50" oninput="updateRangeValue(this, 'valWealth'); updateStatSum();">
+                            <span class="range-value" id="valWealth">50</span>
+                        </div>
+                        <div class="stat-row">
+                            <span class="stat-name">体力</span>
+                            <input type="range" class="range-slider" id="statStamina" min="0" max="100" value="50" oninput="updateRangeValue(this, 'valStamina'); updateStatSum();">
+                            <span class="range-value" id="valStamina">50</span>
+                        </div>
+                        <div class="stat-row">
+                            <span class="stat-name">自信</span>
+                            <input type="range" class="range-slider" id="statConfidence" min="0" max="100" value="50" oninput="updateRangeValue(this, 'valConfidence'); updateStatSum();">
+                            <span class="range-value" id="valConfidence">50</span>
+                        </div>
+
+                        <div class="stat-sum">卡牌灵感值: <span id="statSum">250</span></div>
+
+                        <label class="landed-toggle">
+                            <input type="checkbox" id="landedCheckbox">
+                            <span>3D 已落地（未勾选则卡牌数值暂时按 80% 计算，之后可勾选恢复）</span>
+                        </label>
+
+                        <button class="btn btn-block" style="margin-top:20px;" onclick="submitAssessment()">[ 确认生成卡牌 ]</button>
+                    </div>
+
+                    <!-- 卡牌详情弹窗 -->
+                    <div class="modal-overlay" id="cardDetailModal">
+                        <div class="modal-title">&gt; 卡牌详情</div>
+                        <div id="cardDetailBody"></div>
+                        <div class="modal-actions">
+                            <button class="btn" onclick="closeCardDetailModal()">[ 关闭 ]</button>
+                        </div>
+                    </div>
+
+                    <!-- 日记弹窗 -->
+                    <div class="modal-overlay" id="diaryModal">
+                        <div class="modal-title">&gt; 愿望日记</div>
+                        <div id="diaryList" style="flex:1; overflow-y:auto; margin-bottom:12px;"></div>
+                        <div class="form-group" style="margin-bottom:10px;">
+                            <textarea class="terminal-textarea" id="diaryInput" placeholder="记录今天为愿望做了什么..."></textarea>
+                        </div>
+                        <div class="modal-actions">
+                            <button class="btn" onclick="addDiaryEntry()">[ 添加日记 ]</button>
+                            <button class="btn secondary" onclick="closeDiaryModal()">[ 关闭 ]</button>
+                        </div>
+                    </div>
+
+                </div>
+
+            </section>
+        </div>
+
+        <div class="bottom-rule-tip">
+            <div class="rule-tip-header" onclick="toggleRuleTip()">
+                <span class="rule-tip-header-title">[ 玩法规则 ]</span>
+                <button class="rule-tip-toggle" id="ruleTipToggle" onclick="event.stopPropagation(); toggleRuleTip()">[ 收起 ]</button>
+            </div>
+            <div class="rule-tip-content" id="ruleTipContent">
+                <div style="margin-top:8px;"><strong>[ 灵感值规则 ]</strong> 灵感值 = 生长中愿望的灵感值 + 已收集卡牌各项素质数值之和 + 战胜小心后获得的初始估分总和。</div>
+                <div style="margin-top:8px;"><strong>[ 落地规则 ]</strong> 3D 未落地时也可以把愿望加入卡牌，但卡牌灵感值会暂时按 80% 计算；在已收集卡牌中勾选「已落地」即可恢复为全额数值。</div>
+                <div class="quote">不要被 3D 牵绊住脚步，你永远不知道宇宙何时会将你的外卖送到。</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEYS = {
+            wishCards: 'wishCards',
+            collectedCards: 'collectedCards'
+        };
+
+        let wishCards = [];
+        let collectedCards = [];
+        let selectedWishId = null;
+
+        function loadData() {
+            try {
+                const w = localStorage.getItem(STORAGE_KEYS.wishCards);
+                wishCards = w ? JSON.parse(w) : [];
+            } catch (e) { wishCards = []; }
+
+            try {
+                const c = localStorage.getItem(STORAGE_KEYS.collectedCards);
+                collectedCards = c ? JSON.parse(c) : [];
+                // 旧卡牌没有 landed 字段时，默认视为已落地全额
+                collectedCards.forEach(card => {
+                    if (card.landed == null) {
+                        card.landed = true;
+                        if (card.originalInspiration == null) {
+                            card.originalInspiration = card.inspiration;
+                        }
+                    }
+                });
+                saveCollectedCards();
+            } catch (e) { collectedCards = []; }
+        }
+
+        function saveWishCards() {
+            localStorage.setItem(STORAGE_KEYS.wishCards, JSON.stringify(wishCards));
+        }
+
+        function saveCollectedCards() {
+            localStorage.setItem(STORAGE_KEYS.collectedCards, JSON.stringify(collectedCards));
+        }
+
+        function computeTotalInspiration() {
+            let total = wishCards
+                .filter(w => w.status === 'wishing')
+                .reduce((sum, w) => sum + (w.inspiration || 0), 0);
+            // 已收集卡牌的各项素质数值之和计入灵感值
+            total += collectedCards.reduce((sum, card) => {
+                const stats = card.stats || {};
+                return sum + Object.values(stats).reduce((a, b) => a + (b || 0), 0);
+            }, 0);
+            try {
+                total += JSON.parse(localStorage.getItem('battleInspiration')) || 0;
+            } catch (e) {}
+            return total;
+        }
+
+        function updateInspirationDisplay() {
+            const el = document.getElementById('inspirationDisplay');
+            if (el) el.textContent = computeTotalInspiration();
+        }
+
+        function updateUserInfo() {
+            try {
+                const info = JSON.parse(localStorage.getItem('userInfo'));
+                const userEl = document.getElementById('userDisplay');
+                const planetEl = document.getElementById('planetDisplay');
+                if (userEl) userEl.textContent = (info && info.name) ? info.name : 'ROOT';
+                if (planetEl) planetEl.textContent = (info && info.planet) ? info.planet : '--';
+            } catch (e) {}
+        }
+        window.addEventListener('storage', updateUserInfo);
+        window.addEventListener('storage', updateInspirationDisplay);
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function updateRangeValue(input, labelId) {
+            document.getElementById(labelId).textContent = input.value;
+        }
+
+        function getSelectedWish() {
+            return wishCards.find(w => w.id === selectedWishId) || null;
+        }
+
+        function render() {
+            loadData();
+            renderWishDirectory();
+            renderCollectedCards();
+            renderRightPanel();
+            updateInspirationDisplay();
+            updateUserInfo();
+        }
+
+        function renderWishDirectory() {
+            const dir = document.getElementById('wishDirectory');
+            if (!wishCards.length) {
+                dir.innerHTML = '<div class="empty-tip">[ 暂无愿望 ]</div>';
+                return;
+            }
+
+            let html = '';
+            wishCards.forEach(w => {
+                const pct = Math.min(100, Math.round(w.inspiration || 0));
+                const active = w.id === selectedWishId ? ' active' : '';
+                html += `
+                    <div class="menu-item${active}" onclick="selectWish('${w.id}')">
+                        <span>${escapeHtml(w.title || '未命名')}</span>
+                        <span class="pct">${pct}%</span>
+                    </div>
+                `;
+            });
+            html += '<div class="menu-item add-wish-btn" onclick="showCreateForm()">+ 新增愿望</div>';
+            dir.innerHTML = html;
+        }
+
+        function renderCollectedCards() {
+            const section = document.getElementById('collectedSection');
+            if (!collectedCards.length) {
+                section.innerHTML = '<div class="empty-tip">[ 暂无卡牌 ]</div>';
+                return;
+            }
+            section.innerHTML = '<div class="collected-grid">' +
+                collectedCards.map((card, idx) => {
+                    const discountBadge = (!card.landed) ? '<span class="discount-badge">未落地 8折</span>' : '';
+                    return `
+                    <div class="mini-card" onclick="showCardDetail(${idx})" style="cursor:pointer;">
+                        <div class="mini-card-name">${escapeHtml(card.name || '未命名')}${discountBadge}</div>
+                        <div class="mini-card-meta">${escapeHtml(card.title || '')}</div>
+                        <div class="mini-card-skill">主技能: ${escapeHtml(card.mainSkill || '-')}</div>
+                        <div class="mini-card-inspiration">灵感值: ${card.inspiration != null ? card.inspiration : '-'}</div>
+                    </div>
+                    `;
+                }).join('') +
+                '</div>';
+        }
+
+        function renderRightPanel() {
+            const createForm = document.getElementById('createForm');
+            const wishDetail = document.getElementById('wishDetail');
+            const wish = getSelectedWish();
+
+            if (!wish) {
+                createForm.style.display = 'block';
+                wishDetail.style.display = 'none';
+                document.getElementById('wishNameInput').value = '';
+                return;
+            }
+
+            createForm.style.display = 'none';
+            wishDetail.style.display = 'block';
+            document.getElementById('detailTitle').textContent = wish.title || '未命名愿望';
+            document.getElementById('detailMeta').textContent = 'status: WISHING // 正在生长中';
+            updateProgress(wish.inspiration || 0);
+            renderDiaryPreview(wish);
+        }
+
+        function updateProgress(value) {
+            const pct = Math.max(0, Math.min(100, Math.round(value)));
+            document.getElementById('inspirationBar').style.width = pct + '%';
+            document.getElementById('inspirationValue').textContent = pct + '%';
+        }
+
+        function renderDiaryPreview(wish) {
+            const box = document.getElementById('diaryPreview');
+            if (!wish.diary || !wish.diary.length) {
+                box.innerHTML = '<div class="empty-tip" style="padding:0;">[ 暂无日记 ]</div>';
+                return;
+            }
+            box.innerHTML = wish.diary.slice(0, 3).map(entry => `
+                <div class="diary-entry">
+                    <span class="time">${escapeHtml(entry.date)}</span>
+                    ${escapeHtml(entry.text)}
+                </div>
+            `).join('');
+        }
+
+        function showCreateForm() {
+            selectedWishId = null;
+            renderWishDirectory();
+            renderRightPanel();
+        }
+
+        function selectWish(id) {
+            selectedWishId = id;
+            document.getElementById('encourageBox').classList.remove('show');
+            renderWishDirectory();
+            renderRightPanel();
+        }
+
+        function createWish() {
+            const input = document.getElementById('wishNameInput');
+            const title = input.value.trim();
+            if (!title) {
+                input.focus();
+                return;
+            }
+            const newWish = {
+                id: 'wish_' + Date.now(),
+                title: title,
+                inspiration: 0,
+                status: 'wishing',
+                diary: []
+            };
+            wishCards.push(newWish);
+            saveWishCards();
+            selectedWishId = newWish.id;
+            render();
+        }
+
+        // ===== 日记 =====
+        function openDiaryModal() {
+            const wish = getSelectedWish();
+            if (!wish) return;
+            renderDiaryList(wish);
+            document.getElementById('diaryInput').value = '';
+            document.getElementById('diaryModal').classList.add('active');
+        }
+
+        function closeDiaryModal() {
+            document.getElementById('diaryModal').classList.remove('active');
+        }
+
+        function renderDiaryList(wish) {
+            const list = document.getElementById('diaryList');
+            if (!wish.diary || !wish.diary.length) {
+                list.innerHTML = '<div class="empty-tip">[ 暂无日记 ]</div>';
+                return;
+            }
+            list.innerHTML = wish.diary.map(entry => `
+                <div class="diary-entry">
+                    <span class="time">${escapeHtml(entry.date)}</span>
+                    ${escapeHtml(entry.text)}
+                </div>
+            `).join('');
+        }
+
+        function addDiaryEntry() {
+            const wish = getSelectedWish();
+            if (!wish) return;
+            const input = document.getElementById('diaryInput');
+            const text = input.value.trim();
+            if (!text) {
+                input.focus();
+                return;
+            }
+            if (!wish.diary) wish.diary = [];
+            wish.diary.unshift({
+                date: new Date().toLocaleString('zh-CN'),
+                text: text
+            });
+            saveWishCards();
+            input.value = '';
+            renderDiaryList(wish);
+            renderDiaryPreview(wish);
+        }
+
+        // ===== 充能 =====
+        function openChargeModal() {
+            document.getElementById('chargeEvent').value = '';
+            document.getElementById('chargeGrasp').value = 5;
+            document.getElementById('chargeControl').value = 5;
+            updateRangeValue(document.getElementById('chargeGrasp'), 'graspValue');
+            updateRangeValue(document.getElementById('chargeControl'), 'controlValue');
+            document.getElementById('encourageBox').classList.remove('show');
+            document.getElementById('chargeModal').classList.add('active');
+        }
+
+        function closeChargeModal() {
+            document.getElementById('chargeModal').classList.remove('active');
+        }
+
+        function submitCharge() {
+            const wish = getSelectedWish();
+            if (!wish) return;
+
+            const eventText = document.getElementById('chargeEvent').value.trim();
+            if (!eventText) {
+                document.getElementById('chargeEvent').focus();
+                return;
+            }
+
+            const grasp = +document.getElementById('chargeGrasp').value;
+            const control = +document.getElementById('chargeControl').value;
+            const sum = grasp + control;
+
+            // 分数越高增加越少，但任何分数都会增加
+            const increase = Math.max(1, 20 - sum);
+            wish.inspiration = Math.min(100, (wish.inspiration || 0) + increase);
+            saveWishCards();
+
+            // 静态鼓励语（预留 AI 接口）
+            const encourageBox = document.getElementById('encourageBox');
+            encourageBox.textContent = '能量注入成功。分数越高增量越少，但每一步都在靠近。';
+            encourageBox.classList.add('show');
+
+            closeChargeModal();
+            render();
+
+            if (wish.inspiration >= 100) {
+                setTimeout(openLandModal, 300);
+            }
+        }
+
+        // ===== 落地 =====
+        function openLandModal() {
+            document.getElementById('landModal').classList.add('active');
+        }
+
+        function closeLandModal() {
+            document.getElementById('landModal').classList.remove('active');
+        }
+
+        function declineLand() {
+            const wish = getSelectedWish();
+            if (wish) {
+                wish.inspiration = Math.max(0, wish.inspiration - 20);
+                saveWishCards();
+            }
+            closeLandModal();
+            render();
+        }
+
+        // ===== 素质评估 =====
+        function openAssessmentModal() {
+            closeLandModal();
+            document.getElementById('statIntel').value = 50;
+            document.getElementById('statStrategy').value = 50;
+            document.getElementById('statWealth').value = 50;
+            document.getElementById('statStamina').value = 50;
+            document.getElementById('statConfidence').value = 50;
+            updateRangeValue(document.getElementById('statIntel'), 'valIntel');
+            updateRangeValue(document.getElementById('statStrategy'), 'valStrategy');
+            updateRangeValue(document.getElementById('statWealth'), 'valWealth');
+            updateRangeValue(document.getElementById('statStamina'), 'valStamina');
+            updateRangeValue(document.getElementById('statConfidence'), 'valConfidence');
+            updateStatSum();
+            document.getElementById('landedCheckbox').checked = false;
+            document.getElementById('assessmentModal').classList.add('active');
+        }
+
+        function updateStatSum() {
+            const stats = [
+                +document.getElementById('statIntel').value,
+                +document.getElementById('statStrategy').value,
+                +document.getElementById('statWealth').value,
+                +document.getElementById('statStamina').value,
+                +document.getElementById('statConfidence').value
+            ];
+            document.getElementById('statSum').textContent = stats.reduce((a, b) => a + b, 0);
+        }
+
+        function submitAssessment() {
+            const wish = getSelectedWish();
+            if (!wish) return;
+
+            const statNames = ['智力', '谋略', '财富', '体力', '自信'];
+            const statIds = ['statIntel', 'statStrategy', 'statWealth', 'statStamina', 'statConfidence'];
+            const stats = {};
+            let maxVal = -1;
+            let mainSkill = statNames[0];
+
+            statIds.forEach((id, idx) => {
+                const val = +document.getElementById(id).value;
+                const key = id.replace('stat', '').toLowerCase();
+                stats[key] = val;
+                if (val > maxVal) {
+                    maxVal = val;
+                    mainSkill = statNames[idx];
+                }
+            });
+
+            const totalInspiration = Object.values(stats).reduce((a, b) => a + b, 0);
+            const landed = document.getElementById('landedCheckbox').checked;
+            const effectiveInspiration = landed ? totalInspiration : Math.round(totalInspiration * 0.8);
+
+            collectedCards.unshift({
+                id: 'card_' + Date.now(),
+                name: wish.title,
+                title: wish.title,
+                mainSkill: mainSkill,
+                stats: stats,
+                originalInspiration: totalInspiration,
+                inspiration: effectiveInspiration,
+                landed: landed,
+                date: new Date().toLocaleString('zh-CN')
+            });
+            saveCollectedCards();
+
+            // 移除已生成卡牌的愿望
+            wishCards = wishCards.filter(w => w.id !== wish.id);
+            saveWishCards();
+            selectedWishId = null;
+
+            document.getElementById('assessmentModal').classList.remove('active');
+            document.getElementById('encourageBox').classList.remove('show');
+            render();
+        }
+
+        // 卡牌详情
+        function showCardDetail(index) {
+            const card = collectedCards[index];
+            if (!card) return;
+            const stats = card.stats || {};
+            const original = card.originalInspiration != null ? card.originalInspiration : card.inspiration;
+            const rows = [
+                ['名称', card.name || '未命名'],
+                ['来源愿望', card.title || '-'],
+                ['主技能', card.mainSkill || '-'],
+                ['智力', stats.intel != null ? stats.intel : '-'],
+                ['谋略', stats.strategy != null ? stats.strategy : '-'],
+                ['财富', stats.wealth != null ? stats.wealth : '-'],
+                ['体力', stats.stamina != null ? stats.stamina : '-'],
+                ['自信', stats.confidence != null ? stats.confidence : '-'],
+                ['当前卡牌灵感值', card.inspiration != null ? card.inspiration : '-'],
+                ['全额卡牌灵感值', original],
+                ['落地状态', card.landed ? '已落地' : '未落地（8折）'],
+                ['落地时间', card.date || '-']
+            ];
+            document.getElementById('cardDetailBody').innerHTML = rows.map(([k, v]) => `
+                <div class="card-detail-row">
+                    <span class="detail-key">${k}</span>
+                    <span class="detail-value">${escapeHtml(String(v))}</span>
+                </div>
+            `).join('') + `
+                <label class="landed-toggle">
+                    <input type="checkbox" ${card.landed ? 'checked' : ''} onchange="toggleLanded(${index})">
+                    <span>3D 已落地（勾选恢复全额数值）</span>
+                </label>
+            `;
+            document.getElementById('cardDetailBody').dataset.index = index;
+            document.getElementById('cardDetailModal').classList.add('active');
+        }
+
+        function toggleLanded(index) {
+            const card = collectedCards[index];
+            if (!card) return;
+            if (card.originalInspiration == null) {
+                card.originalInspiration = card.inspiration;
+            }
+            card.landed = !card.landed;
+            card.inspiration = card.landed ? card.originalInspiration : Math.round(card.originalInspiration * 0.8);
+            saveCollectedCards();
+            render();
+            showCardDetail(index);
+        }
+
+        function closeCardDetailModal() {
+            document.getElementById('cardDetailModal').classList.remove('active');
+        }
+
+        // 回车快捷提交
+        document.getElementById('wishNameInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') createWish();
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            render();
+            initRuleTip();
+        });
+
+        // 规则提示展开/收起
+        function toggleRuleTip() {
+            const content = document.getElementById('ruleTipContent');
+            const btn = document.getElementById('ruleTipToggle');
+            if (!content || !btn) return;
+            const collapsed = content.classList.toggle('collapsed');
+            btn.textContent = collapsed ? '[ 展开 ]' : '[ 收起 ]';
+            try { localStorage.setItem('ruleTipCollapsed', collapsed ? '1' : '0'); } catch (e) {}
+        }
+
+        function initRuleTip() {
+            try {
+                const collapsed = localStorage.getItem('ruleTipCollapsed') === '1';
+                const content = document.getElementById('ruleTipContent');
+                const btn = document.getElementById('ruleTipToggle');
+                if (content && btn) {
+                    content.classList.toggle('collapsed', collapsed);
+                    btn.textContent = collapsed ? '[ 展开 ]' : '[ 收起 ]';
+                }
+            } catch (e) {}
+        }
+
+        // 重新登录：清空所有本地记录并返回 index.html
+        function relogin() {
+            localStorage.clear();
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>

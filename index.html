@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cosmic Gesture Hologram - Cinematic Edition</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body, html { width: 100%; height: 100%; overflow: hidden; background: #000; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        
+        #three-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+        
+        /* ==========================================
+           边缘色散模拟与低模糊度极致透光UI
+           ========================================== */
+        #ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 60px 20px; color: #fff; pointer-events: none; }
+        
+        .header-panel { text-align: center; width: 100%; max-width: 1200px; padding: 0 20px; }
+        
+        .title { 
+            font-size: 8vw; 
+            font-weight: 900; 
+            letter-spacing: -0.03em; 
+            line-height: 0.9;
+            text-transform: uppercase;
+            background: linear-gradient(180deg, #ffffff 40%, rgba(255,255,255,0.1) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 40px rgba(255,255,255,0.05);
+        }
+        .subtitle { font-size: 12px; color: rgba(255,255,255,0.35); margin-top: 15px; letter-spacing: 4px; text-transform: uppercase; }
+        
+        .footer-panel { text-align: center; width: 100%; max-width: 600px; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+        
+        .indicator-wrapper { display: flex; align-items: center; justify-content: center; gap: 25px; width: 100%; }
+
+        .nav-arrow {
+            font-size: 28px;
+            font-weight: 200;
+            color: #ffffff;
+            text-shadow:
+                0 0 8px rgba(255,255,255,0.9),
+                0 0 18px rgba(255,255,255,0.6),
+                0 0 30px rgba(255,255,255,0.35);
+            transition: all 0.4s ease;
+            cursor: pointer;
+            pointer-events: auto;
+            animation: arrowGlow 2.2s infinite ease-in-out;
+        }
+        @keyframes arrowGlow {
+            0%, 100% { opacity: 0.85; text-shadow: 0 0 8px rgba(255,255,255,0.9), 0 0 18px rgba(255,255,255,0.6), 0 0 30px rgba(255,255,255,0.35); }
+            50% { opacity: 1; text-shadow: 0 0 14px rgba(255,255,255,1), 0 0 28px rgba(255,255,255,0.8), 0 0 48px rgba(255,255,255,0.5); }
+        }
+        .nav-arrow:hover {
+            color: #fff;
+            transform: scale(1.3);
+            text-shadow: 0 0 14px rgba(255,255,255,1), 0 0 28px rgba(255,255,255,0.8), 0 0 50px rgba(255,255,255,0.55);
+        }
+
+        /* 苹果超轻量液态玻璃 + 模拟镜头边缘色散阴影 */
+        .glass-card {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.01); /* 降级模糊度，让后面的星空绝对通透 */
+            backdrop-filter: blur(5px) saturate(120%);
+            -webkit-backdrop-filter: blur(5px) saturate(120%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 20px;
+            padding: 24px 40px;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            /* 边缘色散模拟：通过红蓝负偏移交织发光 */
+            box-shadow: 
+                -2px -2px 12px rgba(255, 61, 0, 0.08), 
+                2px 2px 12px rgba(0, 229, 255, 0.08),
+                inset 0 1px 0 rgba(255,255,255,0.05);
+            transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        
+        .current-node { font-size: 32px; font-weight: 700; letter-spacing: 6px; margin-bottom: 8px; transition: all 0.4s; }
+        .node-desc { font-size: 13px; color: rgba(255,255,255,0.5); margin-bottom: 12px; max-width: 320px; line-height: 1.6; min-height: 42px; }
+        .gesture-hint { font-size: 11px; color: rgba(255,255,255,0.25); letter-spacing: 1px; }
+        
+        .confirm-action-btn {
+            margin-top: 12px;
+            background: rgba(255, 255, 255, 0.85);
+            color: #000;
+            border: none;
+            padding: 10px 36px;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: 10px;
+            cursor: pointer;
+            pointer-events: auto;
+            box-shadow: 0 4px 12px rgba(255,255,255,0.1);
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        .confirm-action-btn.show { opacity: 1; transform: translateY(0); }
+        .confirm-action-btn:hover { background: #fff; transform: scale(1.05); }
+
+        /* 一键重置按钮 + 画面提醒 */
+        .reset-panel {
+            position: absolute;
+            top: 24px;
+            right: 24px;
+            z-index: 5;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 6px;
+            pointer-events: auto;
+        }
+        .reset-btn {
+            background: rgba(255,255,255,0.08);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255,255,255,0.12);
+            color: rgba(255,255,255,0.8);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .reset-btn:hover {
+            background: rgba(255,255,255,0.2);
+            color: #fff;
+            transform: scale(1.05);
+        }
+        .reset-hint {
+            font-size: 10px;
+            color: rgba(255,255,255,0.35);
+            letter-spacing: 1px;
+            text-align: right;
+        }
+
+        /* 输入弹窗：色散液态全透玻璃 */
+        #input-overlay { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; 
+            background: rgba(0,0,0,0.3); 
+            backdrop-filter: blur(10px) saturate(140%); 
+            -webkit-backdrop-filter: blur(10px) saturate(140%); 
+            display: flex; justify-content: center; align-items: center; 
+            opacity: 0; pointer-events: none; 
+            transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1); 
+        }
+        #input-overlay.active { opacity: 1; pointer-events: auto; }
+        
+        .input-card { 
+            background: rgba(255, 255, 255, 0.01);
+            border: 1px solid rgba(255,255,255,0.07); 
+            padding: 45px 40px; 
+            border-radius: 24px; 
+            text-align: center; 
+            width: 90%; 
+            max-width: 400px; 
+            box-shadow: 
+                -3px -3px 20px rgba(255, 61, 0, 0.06), 
+                3px 3px 20px rgba(0, 229, 255, 0.06);
+        }
+        .input-card h3 { font-size: 18px; margin-bottom: 24px; font-weight: 300; letter-spacing: 3px; }
+        
+        .input-card input { 
+            width: 100%; padding: 14px; 
+            background: rgba(255,255,255,0.02); 
+            border: 1px solid rgba(255,255,255,0.1); 
+            border-radius: 12px; 
+            color: #fff; font-size: 16px; text-align: center; margin-bottom: 24px; outline: none; 
+            transition: all 0.4s; 
+        }
+        .input-card input:focus { border-color: rgba(255,255,255,0.4); background: rgba(255,255,255,0.05); }
+        
+        .input-card button { 
+            background: rgba(255, 255, 255, 0.9); color: #000; border: none; padding: 14px 30px; font-size: 14px; border-radius: 12px; cursor: pointer; font-weight: 600; width: 100%; transition: all 0.3s; 
+        }
+        
+        #gesture-debug { position: absolute; bottom: 20px; left: 20px; z-index: 4; background: rgba(0,0,0,0.4); padding: 8px 14px; border-radius: 8px; font-family: monospace; font-size: 11px; color: rgba(255,255,255,0.4); pointer-events: none; border: 1px solid rgba(255,255,255,0.05); }
+        #webcam { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    </style>
+
+    <script src="https://cdn.jsdelivr.net/npm/three@0.157.0/build/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+</head>
+<body>
+
+    <video id="webcam" autoplay playsinline></video>
+    <canvas id="three-canvas"></canvas>
+
+    <div id="ui-layer">
+        <div class="header-panel">
+            <h1 id="main-title" class="title">INITIALIZING</h1>
+            <p id="main-subtitle" class="subtitle">正在激活全息手势感应系统</p>
+        </div>
+        <div class="footer-panel">
+            <div class="indicator-wrapper">
+                <div id="arrow-left" class="nav-arrow">←</div>
+                <div class="glass-card" id="main-glass-card">
+                    <div id="current-name" class="current-node">---</div>
+                    <div id="current-desc" class="node-desc">正在扫描星区轨道，载入引力常数...</div>
+                    <div id="action-hint" class="gesture-hint">左右挥手/点击箭头切换 ｜ 捏合手指可拖拽画面 ｜ 张开手掌前后推拉镜头 ｜ 右上角一键重置</div>
+                    <button id="main-confirm-btn" class="confirm-action-btn">确定进入</button>
+                </div>
+                <div id="arrow-right" class="nav-arrow">→</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="reset-panel">
+        <button id="reset-btn" class="reset-btn">⟲ 重置</button>
+        <div class="reset-hint">一键清空数据，回归初始星仪</div>
+    </div>
+
+    <div id="input-overlay">
+        <div class="input-card" id="modal-glass-card">
+            <h3 id="input-title">已锁定候选星系</h3>
+            <input type="text" id="username-input" placeholder="请输入你的地球名字" maxlength="10">
+            <button id="submit-btn">确认，降临该星球</button>
+        </div>
+    </div>
+
+    <div id="gesture-debug">Tracking...</div>
+
+    <script>
+        // ==========================================
+        // 一、 全局配置与状态机
+        // ==========================================
+        const PLANETS_CONFIG = [
+            { name: '苹果星', color: '#ff3b30', glow: 'rgba(255,59,48,0.2)', desc: '赤色风暴席卷表面，充斥着浓郁的高甜度引力电浆。' },
+            { name: '橙子星', color: '#ff9500', glow: 'rgba(255,149,0,0.2)', desc: '橙色极光横跨赤道，是一颗蕴含丰富气态能源的温暖星球。' },
+            { name: '柠檬星', color: '#ffcc00', glow: 'rgba(255,204,0,0.2)', desc: '高酸性星云环绕，散发着淡黄色的微晶体粒子结晶。' },
+            { name: '蜜桃星', color: '#ff2d55', glow: 'rgba(255,45,85,0.2)', desc: '粉色潮汐长年涌动，是星系中最温润且浪漫的能量源泉。' },
+            { name: '蓝莓星', color: '#5856d6', glow: 'rgba(88,86,214,0.2)', desc: '幽深神秘的暗蓝幽火，潜藏着古老的宇宙量子压缩密码。' },
+            { name: '西瓜星', color: '#4cd964', glow: 'rgba(76,217,100,0.2)', desc: '翡翠色的星环带纵横交错，具备强大的生命维持生命流。' },
+            { name: '芒果星', color: '#ff954f', glow: 'rgba(255,149,79,0.2)', desc: '金黄色地幔长年炽热，散发着犹如初生恒星般的耀眼热量。' },
+            { name: '葡萄星', color: '#af52de', glow: 'rgba(175,82,222,0.2)', desc: '紫色极寒冰层覆盖，隐藏着多维空间波动的能量矩阵。' }
+        ];
+
+        const MODULES_CONFIG = [
+            { name: '拨云见日', color: '#007aff', glow: 'rgba(0,122,255,0.2)', desc: '释放重重情绪迷雾，让内心深处的清澈星光重返天际。', url: '1.html' },
+            { name: '鲜花卡池', color: '#ff2d55', glow: 'rgba(255,45,85,0.2)', desc: '许下一个愿望，交给宇宙帮你实现。', url: '2.html' },
+            { name: '灵感收集', color: '#00e5ff', glow: 'rgba(0,229,255,0.2)', desc: '澄清心智的纷扰，打败心灵怪兽。', url: '3.html' }
+        ];
+
+        let state = {
+            phase: 'INIT', 
+            currentIndex: 0,
+            userInfo: null,
+            lastX: 0,
+            lastY: 0,
+            swipeThrottled: false,
+            // 运镜控制
+            camTargetX: 0,
+            camTargetY: 0,
+            camTargetZ: 6
+        };
+
+        // ==========================================
+        // 二、 70,000 粒子色彩动力学引擎（白色星尘 + 金色核心）
+        // ==========================================
+        let scene, camera, renderer, mainPoints, mainGeometry;
+        const TOTAL_PARTICLES = 70000;
+        
+        let positionsCeremony = []; 
+        let positionsModules = [];
+
+        let morphProgress = { value: 0 }; 
+
+        function initThree() {
+            const canvas = document.getElementById('three-canvas');
+            scene = new THREE.Scene();
+            
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.z = state.camTargetZ;
+
+            renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: false, antialias: false });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+
+            precomputeGeometries();
+
+            mainGeometry = new THREE.BufferGeometry();
+            mainGeometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positionsCeremony[0]), 3));
+            mainGeometry.setAttribute('aTarget', new THREE.BufferAttribute(new Float32Array(positionsCeremony[0]), 3));
+
+            // 构建带有局部高色温金色聚合属性的颜色数组
+            const colors = new Float32Array(TOTAL_PARTICLES * 3);
+            mainGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            updateParticleColors('#ffffff'); // 初始以白色基底为主
+
+            const material = new THREE.PointsMaterial({
+                size: 0.045,
+                map: createDotTexture(),
+                transparent: true,
+                opacity: 0.85,
+                vertexColors: true, // 开启顶点颜色，用于白金凝聚质感
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+
+            mainPoints = new THREE.Points(mainGeometry, material);
+            scene.add(mainPoints);
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+            
+            initEscResetListener(); // 加载双击 ESC 重置快捷键
+        }
+
+        function createDotTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 32; canvas.height = 32;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+            grad.addColorStop(0, 'rgba(255,255,255,1)');
+            grad.addColorStop(0.3, 'rgba(255,255,255,0.6)');
+            grad.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = grad; ctx.fillRect(0, 0, 32, 32);
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        // 高级凝聚色变系统：边缘散射白色，最稠密的核呈现高贵淡淡的沙金色
+        function updateParticleColors(themeColorHex) {
+            const colorsAttr = mainGeometry.getAttribute('color');
+            const posAttr = mainGeometry.getAttribute('position');
+            const themeColor = new THREE.Color(themeColorHex);
+            const goldColor = new THREE.Color('#ffe294'); // 淡淡的沙金色
+            const whiteColor = new THREE.Color('#ffffff'); // 基础白色星尘
+
+            for(let i = 0; i < TOTAL_PARTICLES; i++) {
+                const idx = i * 3;
+                
+                if (state.phase === 'MODULE_SELECT') {
+                    // 模块状态：根据粒子与各自所属星球中心的距离计算密度
+                    let x = posAttr.array[idx];
+                    let y = posAttr.array[idx+1];
+                    let z = posAttr.array[idx+2];
+                    
+                    // 计算到三个模块中心的最小距离
+                    let d1 = Math.sqrt((x- -2.0)**2 + (y- 0.8)**2 + z**2);
+                    let d2 = Math.sqrt((x- 2.0)**2 + (y- 0.4)**2 + (z- -1.5)**2);
+                    let d3 = Math.sqrt(x**2 + (y- -1.8)**2 + (z- -3.0)**2);
+                    let minDist = Math.min(d1, d2, d3);
+
+                    if (minDist < 0.6) {
+                        // 凝聚核心：渲染出带有主题偏色的淡淡沙金色
+                        let factor = (0.6 - minDist) / 0.6;
+                        let finalC = whiteColor.clone().lerp(goldColor, factor * 0.7).lerp(themeColor, factor * 0.25);
+                        colorsAttr.array[idx] = finalC.r;
+                        colorsAttr.array[idx+1] = finalC.g;
+                        colorsAttr.array[idx+2] = finalC.b;
+                    } else {
+                        // 边缘散射部分：纯净白色星尘
+                        colorsAttr.array[idx] = 0.9; colorsAttr.array[idx+1] = 0.9; colorsAttr.array[idx+2] = 0.95;
+                    }
+                } else {
+                    // 仪式状态：根据到几何中心的距离判断凝聚度
+                    let distFromCenter = Math.sqrt(posAttr.array[idx]**2 + posAttr.array[idx+1]**2 + posAttr.array[idx+2]**2);
+                    if (distFromCenter < 1.3) {
+                        let factor = (1.3 - distFromCenter) / 1.3;
+                        let finalC = whiteColor.clone().lerp(goldColor, factor * 0.8).lerp(themeColor, factor * 0.2);
+                        colorsAttr.array[idx] = finalC.r;
+                        colorsAttr.array[idx+1] = finalC.g;
+                        colorsAttr.array[idx+2] = finalC.b;
+                    } else {
+                        colorsAttr.array[idx] = 0.9; colorsAttr.array[idx+1] = 0.9; colorsAttr.array[idx+2] = 0.95;
+                    }
+                }
+            }
+            colorsAttr.needsUpdate = true;
+        }
+
+        function precomputeGeometries() {
+            // 1. 预计算仪式单球形态
+            PLANETS_CONFIG.forEach((config) => {
+                const arr = new Float32Array(TOTAL_PARTICLES * 3);
+                for(let i=0; i<45000 * 3; i+=3) {
+                    const u = Math.random(); const v = Math.random();
+                    const theta = u * 2.0 * Math.PI; const phi = Math.acos(2.0 * v - 1.0);
+                    const r = 1.3 + (Math.random() - 0.5) * 0.12;
+                    arr[i] = r * Math.sin(phi) * Math.cos(theta);
+                    arr[i+1] = r * Math.sin(phi) * Math.sin(theta);
+                    arr[i+2] = r * Math.cos(phi);
+                }
+                for(let i=45000*3; i<66000*3; i+=3) {
+                    const theta = Math.random() * Math.PI * 2;
+                    const r = 1.9 + Math.random() * 0.8;
+                    arr[i] = r * Math.cos(theta);
+                    arr[i+1] = (Math.random() - 0.5) * 0.08;
+                    arr[i+2] = r * Math.sin(theta);
+                }
+                for(let i=66000*3; i<TOTAL_PARTICLES*3; i+=3) {
+                    arr[i] = (Math.random() - 0.5) * 16; arr[i+1] = (Math.random() - 0.5) * 16; arr[i+2] = (Math.random() - 0.7) * 8;
+                }
+                positionsCeremony.push(arr);
+            });
+
+            // 2. 预计算三大模块纵深错落星系分布（取消星球间星河轨道）
+            const modArr = new Float32Array(TOTAL_PARTICLES * 3);
+            const centers = [
+                new THREE.Vector3(-2.0, 0.8, 0),     // 模块一：近景左侧
+                new THREE.Vector3(2.0, 0.4, -1.5),   // 模块二：中景右侧（有纵深）
+                new THREE.Vector3(0, -1.8, -3.0)     // 模块三：远景下侧（极深处）
+            ];
+            
+            let pCounter = 0;
+            // 生成三大模块主星（共 45000 点）
+            centers.forEach((center) => {
+                const countPerSphere = 15000;
+                for(let i=0; i<countPerSphere; i++) {
+                    const idx = pCounter * 3;
+                    const u = Math.random(); const v = Math.random();
+                    const theta = u * 2.0 * Math.PI; const phi = Math.acos(2.0 * v - 1.0);
+                    const r = 0.5 + (Math.random() - 0.5) * 0.06;
+                    modArr[idx] = center.x + r * Math.sin(phi) * Math.cos(theta);
+                    modArr[idx+1] = center.y + r * Math.sin(phi) * Math.sin(theta);
+                    modArr[idx+2] = center.z + r * Math.cos(phi);
+                    pCounter++;
+                }
+            });
+
+            // 取消星球之间的星河轨道，保持三大模块星球独立分布
+
+            // 剩余星屑用于大范围太空点缀
+            while(pCounter < TOTAL_PARTICLES) {
+                const idx = pCounter * 3;
+                modArr[idx] = (Math.random() - 0.5) * 18; modArr[idx+1] = (Math.random() - 0.5) * 18; modArr[idx+2] = (Math.random() - 0.8) * 10;
+                pCounter++;
+            }
+            positionsModules.push(modArr);
+        }
+
+        // ==========================================
+        // 三、 业务状态机控制与全息 UI 进化
+        // ==========================================
+        function checkUserSession() {
+            const stored = localStorage.getItem('userInfo');
+            if (stored) {
+                state.userInfo = JSON.parse(stored);
+                enterModuleSelectPhase();
+            } else {
+                enterCeremonyPhase();
+            }
+        }
+
+        function enterCeremonyPhase() {
+            state.phase = 'CEREMONY';
+            state.currentIndex = 0;
+            document.getElementById('main-title').innerText = "WHERE ARE YOU FROM?";
+            document.getElementById('main-subtitle').innerText = "全息星仪：轻扫挥手切换母星形态";
+            
+            const btn = document.getElementById('main-confirm-btn');
+            btn.innerText = "我来自这个星球";
+            btn.classList.add('show');
+            
+            updateCeremonyVisuals();
+        }
+
+        function updateCeremonyVisuals() {
+            const config = PLANETS_CONFIG[state.currentIndex];
+            updateGlassCardUI(config);
+        }
+
+        function updateGlassCardUI(config) {
+            const card = document.getElementById('main-glass-card');
+            const nameEl = document.getElementById('current-name');
+            const descEl = document.getElementById('current-desc');
+            
+            gsap.to([nameEl, descEl], { opacity: 0, duration: 0.15, onComplete: () => {
+                nameEl.innerText = config.name;
+                nameEl.style.color = config.color;
+                descEl.innerText = config.desc;
+                gsap.to([nameEl, descEl], { opacity: 1, duration: 0.3 });
+            }});
+            
+            // 色散阴影跟随星球主题色质感同步演变
+            card.style.boxShadow = `-2px -2px 15px rgba(${hexToRgb(config.color)}, 0.15), 2px 2px 15px rgba(0, 229, 255, 0.12)`;
+            card.style.borderColor = `rgba(${hexToRgb(config.color)}, 0.15)`;
+
+            if (state.phase === 'CEREMONY') {
+                const attrTarget = mainGeometry.getAttribute('aTarget');
+                attrTarget.copyArray(positionsCeremony[state.currentIndex]);
+                attrTarget.needsUpdate = true;
+
+                morphProgress.value = 0;
+                gsap.to(morphProgress, {
+                    value: 1.0, duration: 0.6, ease: "power2.out",
+                    onUpdate: () => {
+                        const pos = mainGeometry.getAttribute('position');
+                        const target = mainGeometry.getAttribute('aTarget');
+                        for (let i = 0; i < pos.count * 3; i++) pos.array[i] += (target.array[i] - pos.array[i]) * morphProgress.value;
+                        pos.needsUpdate = true;
+                        updateParticleColors(config.color); // 实时重算白金核心
+                    }
+                });
+            } else if(state.phase === 'MODULE_SELECT') {
+                updateParticleColors(config.color);
+            }
+        }
+
+        // 绑定点击事件
+        document.getElementById('main-confirm-btn').addEventListener('click', () => {
+            if (state.phase === 'CEREMONY') triggerInputOverlay();
+            else if (state.phase === 'MODULE_SELECT') executeModuleJump();
+        });
+
+        // 点击左右箭头切换（仪式/模块阶段均生效）
+        document.getElementById('arrow-left').addEventListener('click', () => manualSwitch(-1));
+        document.getElementById('arrow-right').addEventListener('click', () => manualSwitch(1));
+
+        function manualSwitch(direction) {
+            if (state.phase === 'INPUT' || state.phase === 'TRANSITION') return;
+            const totalOptions = state.phase === 'CEREMONY' ? PLANETS_CONFIG.length : MODULES_CONFIG.length;
+            state.currentIndex = (state.currentIndex + direction + totalOptions) % totalOptions;
+            if (state.phase === 'CEREMONY') updateCeremonyVisuals();
+            else if (state.phase === 'MODULE_SELECT') updateModuleVisuals();
+        }
+
+        // 一键重置按钮（清空 localStorage 并重启星仪）
+        document.getElementById('reset-btn').addEventListener('click', () => {
+            localStorage.removeItem('userInfo');
+            if (mainPoints && mainPoints.material) {
+                gsap.to(mainPoints.material, { opacity: 0, duration: 0.4, onComplete: () => location.reload() });
+            } else {
+                location.reload();
+            }
+        });
+
+        function triggerInputOverlay() {
+            state.phase = 'INPUT';
+            const config = PLANETS_CONFIG[state.currentIndex];
+            const overlay = document.getElementById('input-overlay');
+            const modal = document.getElementById('modal-glass-card');
+            
+            document.getElementById('input-title').innerText = `已锁定【${config.name}】`;
+            modal.style.boxShadow = `-4px -4px 25px rgba(${hexToRgb(config.color)}, 0.2), 4px 4px 25px rgba(0, 229, 255, 0.15)`;
+            modal.style.borderColor = `rgba(${hexToRgb(config.color)}, 0.2)`;
+            
+            overlay.classList.add('active');
+            document.getElementById('username-input').focus();
+            
+            gsap.to(mainPoints.scale, { x: 0.4, y: 0.4, z: 0.4, duration: 1.0, ease: "power3.inOut" });
+        }
+
+        document.getElementById('submit-btn').addEventListener('click', () => {
+            const nameInput = document.getElementById('username-input').value.trim();
+            if(!nameInput) return;
+            
+            state.userInfo = { planet: PLANETS_CONFIG[state.currentIndex].name, name: nameInput };
+            localStorage.setItem('userInfo', JSON.stringify(state.userInfo));
+            document.getElementById('input-overlay').classList.remove('active');
+            
+            triggerExplodeRebound();
+        });
+
+        function triggerExplodeRebound() {
+            gsap.to(mainPoints.scale, { x: 4.0, y: 4.0, z: 4.0, duration: 0.4, ease: "power2.out" });
+            gsap.to(mainPoints.material, { opacity: 0, duration: 0.4, onComplete: () => {
+                mainPoints.scale.set(1, 1, 1);
+                enterModuleSelectPhase();
+            }});
+        }
+
+        function enterModuleSelectPhase() {
+            state.phase = 'MODULE_SELECT';
+            state.currentIndex = 0;
+            
+            document.getElementById('main-title').innerText = "GALAXY";
+            document.getElementById('main-subtitle').innerText = `恒星观测员: ${state.userInfo.name} ｜ 正在透视 ${state.userInfo.planet} 所在星区`;
+            
+            const btn = document.getElementById('main-confirm-btn');
+            btn.innerText = "进入该模块空间";
+            btn.classList.add('show');
+
+            const attrTarget = mainGeometry.getAttribute('aTarget');
+            attrTarget.copyArray(positionsModules[0]);
+            attrTarget.needsUpdate = true;
+
+            morphProgress.value = 0;
+            gsap.to(morphProgress, {
+                value: 1.0, duration: 0.8, ease: "power3.out",
+                onUpdate: () => {
+                    const pos = mainGeometry.getAttribute('position');
+                    const target = mainGeometry.getAttribute('aTarget');
+                    for (let i = 0; i < pos.count * 3; i++) pos.array[i] += (target.array[i] - pos.array[i]) * morphProgress.value;
+                    pos.needsUpdate = true;
+                    updateParticleColors(MODULES_CONFIG[state.currentIndex].color);
+                }
+            });
+
+            gsap.to(mainPoints.material, { opacity: 0.8, duration: 0.5 });
+            updateModuleVisuals();
+        }
+
+        function updateModuleVisuals() {
+            const config = MODULES_CONFIG[state.currentIndex];
+            updateGlassCardUI(config);
+            
+            // 运镜算法联动：切换模块时，自动将镜头焦点对准目标星球的位置
+            const centers = [
+                {x: -2.0, y: 0.8, z: 0},
+                {x: 2.0, y: 0.4, z: -1.5},
+                {x: 0, y: -1.8, z: -3.0}
+            ];
+            const targetCenter = centers[state.currentIndex];
+            // 保持相对运镜观测距离
+            state.camTargetX = targetCenter.x;
+            state.camTargetY = targetCenter.y;
+        }
+
+        function executeModuleJump() {
+            state.phase = 'TRANSITION';
+            const targetUrl = MODULES_CONFIG[state.currentIndex].url;
+            document.getElementById('action-hint').innerText = "🚀 正在穿梭维度，降临中...";
+            document.getElementById('main-confirm-btn').classList.remove('show');
+            
+            gsap.to(camera.position, { x: MODULES_CONFIG[state.currentIndex].x, z: -4, duration: 0.7, ease: "power2.in" });
+            gsap.to(mainPoints.material, { opacity: 0, duration: 0.6 });
+            
+            setTimeout(() => { window.location.href = targetUrl; }, 700);
+        }
+
+        // ==========================================
+        // 四、 电影级手势感知引擎 (拉近推远 + 捏合拖拽)
+        // ==========================================
+        function initMediaPipe() {
+            const videoElement = document.getElementById('webcam');
+            const debugElement = document.getElementById('gesture-debug');
+
+            const hands = new Hands({
+                locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+            });
+
+            hands.setOptions({
+                maxNumHands: 1, modelComplexity: 1, minDetectionConfidence: 0.55, minTrackingConfidence: 0.55
+            });
+
+            hands.onResults((results) => {
+                if (!results.multiHandLandmarks || results.multiHandLandmarks.length === 0) {
+                    debugElement.innerText = "SENSING: EMPTY SPACE";
+                    return;
+                }
+
+                const landmarks = results.multiHandLandmarks[0];
+                const p0 = landmarks[0]; const p9 = landmarks[9];
+                const handSize = Math.sqrt(Math.pow(p0.x-p9.x, 2) + Math.pow(p0.y-p9.y, 2));
+
+                const fingersOpen = [
+                    landmarks[4].x < landmarks[3].x,
+                    landmarks[8].y < landmarks[6].y,
+                    landmarks[12].y < landmarks[10].y,
+                    landmarks[16].y < landmarks[14].y,
+                    landmarks[20].y < landmarks[18].y
+                ];
+                const openCount = fingersOpen.filter(Boolean).length;
+
+                // 1. 拖拽画面逻辑：当手指捏合聚拢（拳头或单指引导）
+                if (openCount <= 1 && state.phase === 'MODULE_SELECT') {
+                    // 计算手掌相较于上一帧的位移增量
+                    const deltaX = (p9.x - state.lastX) * 8; // 放大平移权重
+                    const deltaY = (p9.y - state.lastY) * 8;
+                    
+                    // 改变相机的目标观测坐标 (镜像反转符合拖拽直觉)
+                    state.camTargetX -= deltaX;
+                    state.camTargetY += deltaY;
+                } 
+                // 2. 左右挥手轻扫切换逻辑 (当手掌正常打开运动时)
+                else {
+                    detectSwipe(p9.x);
+                }
+
+                // 3. 推拉镜头拉近：手掌完全张开时，通过手掌大小映射 Z 轴纵深
+                if (openCount === 5) {
+                    // 手掌离镜头越近（handSize越大），Z 轴越小（即镜头越向前拉近）
+                    state.camTargetZ = gsap.utils.mapRange(0.07, 0.24, 6.5, 3.2, handSize);
+                }
+
+                state.lastX = p9.x;
+                state.lastY = p9.y;
+
+                debugElement.innerText = `SYS_ACTIVE | FINGERS: ${openCount} | ZOOM_Z: ${camera.position.z.toFixed(1)}`;
+            });
+
+            const cameraUtils = new Camera(videoElement, {
+                onFrame: async () => { await hands.send({ image: videoElement }); },
+                width: 480, height: 360 
+            });
+            cameraUtils.start().then(() => { if(state.phase === 'INIT') checkUserSession(); });
+        }
+
+        function detectSwipe(currentX) {
+            if (state.swipeThrottled || state.phase === 'INPUT' || state.phase === 'TRANSITION') return;
+            const deltaX = currentX - state.lastX;
+            if (Math.abs(deltaX) > 0.09) {
+                state.swipeThrottled = true;
+                const totalOptions = state.phase === 'CEREMONY' ? PLANETS_CONFIG.length : MODULES_CONFIG.length;
+                
+                if (deltaX > 0) state.currentIndex = (state.currentIndex - 1 + totalOptions) % totalOptions;
+                else state.currentIndex = (state.currentIndex + 1) % totalOptions;
+
+                if (state.phase === 'CEREMONY') updateCeremonyVisuals();
+                if (state.phase === 'MODULE_SELECT') updateModuleVisuals();
+
+                setTimeout(() => { state.swipeThrottled = false; }, 700); 
+            }
+        }
+
+        // ==========================================
+        // 五、 双击 ESC 全局重置机制
+        // ==========================================
+        function initEscResetListener() {
+            let lastEscTime = 0;
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' || e.keyCode === 27) {
+                    const currentTime = Date.now();
+                    if (currentTime - lastEscTime < 1000) {
+                        // 触发清空双击重置
+                        localStorage.removeItem('userInfo');
+                        gsap.to(mainPoints.material, { opacity: 0, duration: 0.4, onComplete: () => {
+                            location.reload(); // 秒级重启整个宇宙星仪
+                        }});
+                    }
+                    lastEscTime = currentTime;
+                }
+            });
+        }
+
+        // ==========================================
+        // 六、 引擎动力主循环（平滑阻尼运镜）
+        // ==========================================
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if(mainPoints) {
+                // 自转动力学
+                if (state.phase === 'MODULE_SELECT') {
+                    mainPoints.rotation.y += 0.002;
+                    mainPoints.rotation.x = Math.sin(Date.now() * 0.0003) * 0.05; 
+                } else {
+                    mainPoints.rotation.y += 0.005;
+                }
+            }
+
+            // 电影级相机阻尼跟随时空衰减算法 (Lerp)
+            camera.position.x += (state.camTargetX - camera.position.x) * 0.08;
+            camera.position.y += (state.camTargetY - camera.position.y) * 0.08;
+            camera.position.z += (state.camTargetZ - camera.position.z) * 0.08;
+
+            renderer.render(scene, camera);
+        }
+
+        function hexToRgb(hex) {
+            const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return result ? `${parseInt(result[1], 16)}, ${parseInt(result[2], 16)}, ${parseInt(result[3], 16)}` : '255,255,255';
+        }
+
+        window.onload = () => {
+            initThree();
+            animate();
+            initMediaPipe();
+        };
+    </script>
+</body>
+</html>

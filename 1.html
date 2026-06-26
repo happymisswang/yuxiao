@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>☁️ 拨云见日 - 情绪释放室 [TERMINAL]</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+    <style>
+        /* =========================================================
+           TERMINAL DESIGN TOKENS
+           ========================================================= */
+        :root {
+            --terminal-bg: #0d1117;
+            --terminal-bg-light: #161b22;
+            --phosphor-main: #00ff00;
+            --phosphor-dim: rgba(0, 255, 0, 0.55);
+            --phosphor-dark: rgba(0, 255, 0, 0.18);
+            --phosphor-amber: #ffb000;
+            --font-stack: 'xiangsu', 'VT323', 'Courier Prime', monospace;
+            --glow: 0 0 10px var(--phosphor-main);
+        }
+
+        @font-face {
+            font-family: 'xiangsu';
+            src: url('xiangsu.woff2') format('woff2'),
+                 url('xiangsu.ttf') format('truetype'),
+                 url('xiangsu.otf') format('opentype');
+            font-weight: normal;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scrollbar-width: thin;
+            scrollbar-color: var(--phosphor-main) #000;
+        }
+
+        body {
+            background-color: var(--terminal-bg);
+            color: var(--phosphor-main);
+            font-family: var(--font-stack);
+            font-size: 18px;
+            line-height: 1.4;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            text-shadow: 0 0 4px rgba(0, 255, 0, 0.6), 0 0 8px rgba(0, 255, 0, 0.3);
+            overflow: hidden;
+            height: 100vh;
+            animation: screenFlicker 5s infinite;
+        }
+
+        ::selection {
+            background: var(--phosphor-main);
+            color: var(--terminal-bg);
+            text-shadow: none;
+        }
+
+        /* =========================================================
+           CRT OVERLAY
+           ========================================================= */
+        .crt-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 9999;
+            background:
+                linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.45) 50%),
+                linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.03));
+            background-size: 100% 3px, 4px 100%;
+        }
+
+        .crt-overlay::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle, rgba(0,0,0,0) 60%, rgba(0,0,0,0.55) 100%);
+        }
+
+        @keyframes screenFlicker {
+            0%, 100% { opacity: 1; }
+            5% { opacity: 0.98; }
+            10% { opacity: 1; }
+            52% { opacity: 0.99; }
+            54% { opacity: 1; }
+            92% { opacity: 0.97; }
+            94% { opacity: 1; }
+        }
+
+        /* =========================================================
+           CUSTOM SCROLLBAR
+           ========================================================= */
+        ::-webkit-scrollbar {
+            width: 12px;
+            height: 12px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #000;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--phosphor-main);
+            border-radius: 0;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #fff;
+            box-shadow: var(--glow);
+        }
+
+        /* =========================================================
+           HEADER / STATUS BAR
+           ========================================================= */
+        header {
+            background: var(--terminal-bg-light);
+            border-bottom: 2px solid var(--phosphor-main);
+            padding: 12px 24px;
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 4px 20px rgba(0, 255, 0, 0.1);
+            position: relative;
+            z-index: 10;
+        }
+
+        .logo {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--phosphor-main);
+            justify-self: start;
+        }
+
+        nav {
+            justify-self: center;
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        nav a {
+            color: var(--phosphor-dim);
+            text-decoration: none;
+            padding: 6px 12px;
+            border: 1px solid var(--phosphor-dark);
+            transition: all 0.2s;
+        }
+
+        nav a:hover, nav a.active {
+            color: var(--terminal-bg);
+            background: var(--phosphor-main);
+            border-color: var(--phosphor-main);
+            box-shadow: var(--glow);
+            text-decoration: none;
+        }
+
+        .header-status {
+            font-size: 15px;
+            color: var(--phosphor-dim);
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-self: end;
+        }
+
+        .inspiration-badge {
+            color: var(--phosphor-amber);
+            text-shadow: 0 0 8px var(--phosphor-amber);
+        }
+
+        .relogin-btn {
+            background: transparent;
+            color: var(--phosphor-main);
+            border: 1px solid var(--phosphor-main);
+            padding: 4px 10px;
+            font-family: var(--font-stack);
+            font-size: 13px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .relogin-btn:hover {
+            background: var(--phosphor-main);
+            color: var(--terminal-bg);
+            box-shadow: var(--glow);
+        }
+
+        .blink {
+            animation: blink 1s step-end infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* =========================================================
+           MAIN LAYOUT
+           ========================================================= */
+        .page-wrapper {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        .main-container {
+            display: flex;
+            gap: 20px;
+            flex: 1;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        .section-box {
+            border: 2px solid var(--phosphor-main);
+            background: rgba(0, 255, 0, 0.02);
+            box-shadow: inset 0 0 30px rgba(0, 255, 0, 0.04), 0 0 15px rgba(0, 255, 0, 0.08);
+            position: relative;
+        }
+
+        .section-box::before {
+            content: '+';
+            position: absolute;
+            top: -12px;
+            left: 16px;
+            background: var(--terminal-bg);
+            padding: 0 6px;
+            color: var(--phosphor-main);
+            font-size: 16px;
+        }
+
+        .panel-title {
+            font-size: 20px;
+            color: var(--phosphor-amber);
+            margin-bottom: 16px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed var(--phosphor-dark);
+            text-shadow: 0 0 8px var(--phosphor-amber);
+        }
+
+        /* =========================================================
+           LEFT PANEL: RELEASE LOGS
+           ========================================================= */
+        .left-panel {
+            flex: 1;
+            max-width: 380px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            min-width: 280px;
+        }
+
+        .record-list {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 6px;
+        }
+
+        .empty-log {
+            color: var(--phosphor-dim);
+            font-size: 16px;
+            padding: 20px 0;
+            text-align: center;
+        }
+
+        .record-item {
+            border: 1px solid var(--phosphor-dark);
+            padding: 14px;
+            margin-bottom: 12px;
+            background: rgba(0, 255, 0, 0.02);
+            transition: all 0.2s;
+        }
+
+        .record-item:hover {
+            border-color: var(--phosphor-main);
+            box-shadow: var(--glow);
+            transform: translateX(4px);
+        }
+
+        .record-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 15px;
+        }
+
+        .record-tag {
+            background: var(--phosphor-amber);
+            color: var(--terminal-bg);
+            font-weight: 700;
+            padding: 2px 8px;
+            font-size: 14px;
+            box-shadow: 0 0 8px var(--phosphor-amber);
+        }
+
+        .record-time {
+            color: var(--phosphor-dim);
+            font-size: 13px;
+        }
+
+        .record-detail {
+            font-size: 15px;
+            margin-bottom: 4px;
+            color: var(--phosphor-dim);
+            text-transform: none;
+        }
+
+        .record-detail .label {
+            color: var(--phosphor-main);
+            text-transform: uppercase;
+        }
+
+        /* =========================================================
+           RIGHT PANEL: COMMAND INPUT + CHAT
+           ========================================================= */
+        .right-panel {
+            flex: 2.5;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            min-width: 0;
+            position: relative;
+            z-index: 10000;
+        }
+
+        .summary-input-area {
+            border: 2px solid var(--phosphor-main);
+            background: rgba(0, 255, 0, 0.02);
+            padding: 12px 16px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .prompt {
+            color: var(--phosphor-amber);
+            font-size: 22px;
+            font-weight: 700;
+            text-shadow: 0 0 8px var(--phosphor-amber);
+        }
+
+        .summary-input-area input {
+            flex: 1;
+            background: #000;
+            border: 1px solid var(--phosphor-dark);
+            padding: 10px 14px;
+            color: var(--phosphor-main);
+            font-family: var(--font-stack);
+            font-size: 16px;
+            outline: none;
+            text-transform: none;
+        }
+
+        .summary-input-area input::placeholder {
+            color: var(--phosphor-dim);
+            text-transform: uppercase;
+        }
+
+        .summary-input-area input:focus {
+            border-color: var(--phosphor-main);
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.3);
+        }
+
+        .summary-input-area button {
+            background: transparent;
+            color: var(--phosphor-main);
+            border: 2px solid var(--phosphor-main);
+            padding: 8px 20px;
+            font-family: var(--font-stack);
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .summary-input-area button:hover {
+            background: var(--phosphor-main);
+            color: var(--terminal-bg);
+            box-shadow: var(--glow);
+        }
+
+        .chat-container {
+            flex: 1;
+            border: 2px solid var(--phosphor-main);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-header {
+            background: var(--terminal-bg-light);
+            border-bottom: 1px solid var(--phosphor-dark);
+            padding: 8px 16px;
+            font-size: 15px;
+            color: var(--phosphor-amber);
+        }
+
+        .coze-placeholder {
+            flex: 1;
+            width: 100%;
+            border: none;
+            background: #000;
+        }
+
+        #coze-chat {
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+            background: #000;
+            position: relative;
+        }
+
+        /* =========================================================
+           RESPONSIVE
+           ========================================================= */
+        @media (max-width: 860px) {
+            .main-container {
+                flex-direction: column;
+                overflow-y: auto;
+            }
+            .left-panel {
+                max-width: 100%;
+                flex: none;
+                max-height: 40vh;
+            }
+            .right-panel {
+                flex: none;
+                min-height: 50vh;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="crt-overlay"></div>
+
+    <div class="page-wrapper">
+
+        <header>
+            <div class="logo">[ ☁️ 拨云见日 ]</div>
+            <nav>
+                <a href="1.html" class="active">./拨云见日</a>
+                <a href="2.html">./鲜花卡池</a>
+                <a href="3.html">./灵感收集</a>
+            </nav>
+            <div class="header-status">
+                <span class="inspiration-badge">灵感值: <span id="inspirationDisplay">0</span></span>
+                <span>用户: <span id="userDisplay">ROOT</span></span>
+                <span>母星: <span id="planetDisplay">--</span></span>
+                <span class="blink">状态: ONLINE</span>
+                <button class="relogin-btn" onclick="relogin()">[ 重新登录 ]</button>
+            </div>
+        </header>
+
+        <div class="main-container">
+
+            <aside class="left-panel section-box">
+                <div class="panel-title">&gt; 释放记录</div>
+                <div class="record-list" id="recordList">
+                    <div class="empty-log">[ 暂无记录 ]</div>
+                </div>
+            </aside>
+
+            <section class="right-panel">
+
+                <div class="summary-input-area">
+                    <span class="prompt">&gt;</span>
+                    <input type="text" id="summaryInput" placeholder="在此粘贴小宇的总结（包含标签）或直接输入文本...">
+                    <button onclick="handleManualSubmit()">[记录]</button>
+                </div>
+
+                <div class="chat-container">
+                    <div class="chat-header">&gt; COZE BOT // 情绪对话通道</div>
+                    <div id="coze-chat"></div>
+                </div>
+
+            </section>
+
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'emotion_records';
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function parseSummary(text) {
+            const targetText = text.trim();
+            let emotion = '未知情绪';
+            let method = '随心倾诉';
+            let feeling = targetText || '轻松了些许';
+            let found = false;
+
+            const lines = targetText.split(/[\n,，|]/);
+            lines.forEach(line => {
+                if (line.includes('情绪')) {
+                    emotion = line.split(/[:：]/)[1]?.trim() || emotion;
+                    found = true;
+                }
+                if (line.includes('方式') || line.includes('方法')) {
+                    method = line.split(/[:：]/)[1]?.trim() || method;
+                    found = true;
+                }
+                if (line.includes('感受') || line.includes('体验')) {
+                    feeling = line.split(/[:：]/)[1]?.trim() || feeling;
+                    found = true;
+                }
+            });
+
+            if (!found && targetText) {
+                feeling = targetText;
+            }
+
+            return { emotion, method, feeling };
+        }
+
+        function loadRecords() {
+            try {
+                return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveRecord(emotion, method, feeling) {
+            const records = loadRecords();
+            records.unshift({
+                emotion,
+                method,
+                feeling,
+                time: new Date().toLocaleString('zh-CN'),
+                id: Date.now()
+            });
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+            renderRecords();
+        }
+
+        function renderRecords() {
+            const list = document.getElementById('recordList');
+            const records = loadRecords();
+
+            if (records.length === 0) {
+                list.innerHTML = '<div class="empty-log">[ 暂无记录 ]</div>';
+                return;
+            }
+
+            list.innerHTML = records.map(r => `
+                <div class="record-item">
+                    <div class="record-header">
+                        <span class="record-tag">${escapeHtml(r.emotion)}</span>
+                        <span class="record-time">${escapeHtml(r.time)}</span>
+                    </div>
+                    <div class="record-detail"><span class="label">方式:</span> ${escapeHtml(r.method)}</div>
+                    <div class="record-detail"><span class="label">感受:</span> ${escapeHtml(r.feeling)}</div>
+                </div>
+            `).join('');
+        }
+
+        function handleManualSubmit() {
+            const input = document.getElementById('summaryInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const { emotion, method, feeling } = parseSummary(text);
+            saveRecord(emotion, method, feeling);
+            input.value = '';
+        }
+
+        // 监听来自 Coze 等 iframe 的消息，自动解析并记录
+        window.addEventListener('message', (event) => {
+            if (!event.origin.includes('coze')) return;
+            if (typeof event.data !== 'string' || !event.data.trim()) return;
+            const { emotion, method, feeling } = parseSummary(event.data);
+            saveRecord(emotion, method, feeling);
+        });
+
+        // 支持回车提交
+        document.getElementById('summaryInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') handleManualSubmit();
+        });
+
+        window.addEventListener('DOMContentLoaded', renderRecords);
+
+        // 同步显示总灵感值：生长中愿望 + 已收集卡牌素质之和 + 战斗奖励
+        function updateInspirationDisplay() {
+            try {
+                let total = 0;
+                const wishCards = JSON.parse(localStorage.getItem('wishCards')) || [];
+                total += wishCards
+                    .filter(w => w.status === 'wishing')
+                    .reduce((sum, w) => sum + (w.inspiration || 0), 0);
+                const collectedCards = JSON.parse(localStorage.getItem('collectedCards')) || [];
+                total += collectedCards.reduce((sum, card) => {
+                    const stats = card.stats || {};
+                    return sum + Object.values(stats).reduce((a, b) => a + (b || 0), 0);
+                }, 0);
+                total += JSON.parse(localStorage.getItem('battleInspiration')) || 0;
+                const el = document.getElementById('inspirationDisplay');
+                if (el) el.textContent = total;
+            } catch (e) {}
+        }
+        updateInspirationDisplay();
+        window.addEventListener('storage', updateInspirationDisplay);
+
+        // 同步显示 index.html 中输入的地球名字和选择的母星
+        function updateUserInfo() {
+            try {
+                const info = JSON.parse(localStorage.getItem('userInfo'));
+                const userEl = document.getElementById('userDisplay');
+                const planetEl = document.getElementById('planetDisplay');
+                if (userEl) userEl.textContent = (info && info.name) ? info.name : 'ROOT';
+                if (planetEl) planetEl.textContent = (info && info.planet) ? info.planet : '--';
+            } catch (e) {}
+        }
+        updateUserInfo();
+        window.addEventListener('storage', updateUserInfo);
+
+        // 重新登录：清空所有本地记录并返回 index.html
+        function relogin() {
+            localStorage.clear();
+            window.location.href = 'index.html';
+        }
+
+    </script>
+
+    <!-- Coze Chat SDK（来自 earth-online-helper） -->
+    <script src="https://lf-cdn.coze.cn/obj/unpkg/flow-platform/chat-app-sdk/1.2.0-beta.19/libs/cn/index.js"></script>
+    <script>
+        (function () {
+            var BOT_ID = '7653761061220843547';
+            var TOKEN  = 'pat_hEYmk4YUiv317BfoX49n4HmT6Pn22a6bEt7ou1FPqdkUr9ZtoHiWB9gYHQbL0V1f';
+
+            try {
+                window.cozeClient = new CozeWebSDK.WebChatClient({
+                    config: {
+                        bot_id: BOT_ID
+                    },
+                    componentProps: {
+                        title: '小宇'
+                    },
+                    auth: {
+                        type: 'token',
+                        token: TOKEN,
+                        onRefreshToken: function () {
+                            return TOKEN;
+                        }
+                    },
+                    ui: {
+                        base: {
+                            layout: 'mobile',
+                            lang: 'zh-CN',
+                            zIndex: 10001
+                        },
+                        header: {
+                            isShow: true,
+                            isNeedClose: false
+                        },
+                        asstBtn: {
+                            isNeed: false
+                        },
+                        footer: {
+                            isShow: false
+                        },
+                        chatBot: {
+                            title: '小宇',
+                            el: document.querySelector('#coze-chat')
+                        }
+                    }
+                });
+
+                if (window.cozeClient && window.cozeClient.showChatBot) {
+                    window.cozeClient.showChatBot();
+                }
+
+                if (window.cozeClient && window.cozeClient.on && CozeWebSDK.Event) {
+                    if (CozeWebSDK.Event.Ready) {
+                        window.cozeClient.on(CozeWebSDK.Event.Ready, function () {
+                            console.log('[Coze] SDK 已就绪');
+                        });
+                    }
+                    if (CozeWebSDK.Event.Error) {
+                        window.cozeClient.on(CozeWebSDK.Event.Error, function (err) {
+                            console.error('[Coze] SDK 错误：', err);
+                            var msg = (err && (err.message || err.msg || err.code || JSON.stringify(err))) || '连接小宇失败';
+                            document.getElementById('coze-chat').innerHTML =
+                                '<div style="padding:30px 20px;text-align:center;color:#ff3b30;font-size:14px;line-height:1.8">' +
+                                '小宇连接失败：' + msg + '<br>' +
+                                '<small style="color:rgba(0,255,0,0.6)">请检查 bot_id / token / 发布状态，或按 F12 查看控制台详情</small>' +
+                                '</div>';
+                        });
+                    }
+                }
+            } catch (err) {
+                console.error('Coze SDK 初始化失败：', err);
+                document.getElementById('coze-chat').innerHTML =
+                    '<div style="padding:30px 20px;text-align:center;color:#ff3b30;font-size:14px">Coze 初始化失败，请检查控制台错误信息</div>';
+            }
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚡ 灵感收集 · 与小心对战 - TERMINAL</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --terminal-bg: #0d1117;
+            --terminal-bg-light: #161b22;
+            --phosphor-main: #00ff00;
+            --phosphor-dim: rgba(0, 255, 0, 0.55);
+            --phosphor-dark: rgba(0, 255, 0, 0.18);
+            --phosphor-amber: #ffb000;
+            --alert: #ff3b30;
+            --font-stack: 'xiangsu', 'VT323', 'Courier Prime', monospace;
+            --glow: 0 0 10px var(--phosphor-main);
+        }
+
+        @font-face {
+            font-family: 'xiangsu';
+            src: url('xiangsu.woff2') format('woff2'),
+                 url('xiangsu.ttf') format('truetype'),
+                 url('xiangsu.otf') format('opentype');
+            font-weight: normal;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html {
+            scrollbar-width: thin;
+            scrollbar-color: var(--phosphor-main) #000;
+        }
+
+        body {
+            background-color: var(--terminal-bg);
+            color: var(--phosphor-main);
+            font-family: var(--font-stack);
+            font-size: 18px;
+            line-height: 1.4;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            text-shadow: 0 0 4px rgba(0, 255, 0, 0.6), 0 0 8px rgba(0, 255, 0, 0.3);
+            overflow: hidden;
+            height: 100vh;
+            animation: screenFlicker 5s infinite;
+        }
+
+        ::selection {
+            background: var(--phosphor-main);
+            color: var(--terminal-bg);
+            text-shadow: none;
+        }
+
+        .crt-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            pointer-events: none;
+            z-index: 9999;
+            background:
+                linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.45) 50%),
+                linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.03));
+            background-size: 100% 3px, 4px 100%;
+        }
+
+        .crt-overlay::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle, rgba(0,0,0,0) 60%, rgba(0,0,0,0.55) 100%);
+        }
+
+        @keyframes screenFlicker {
+            0%, 100% { opacity: 1; }
+            5% { opacity: 0.98; }
+            10% { opacity: 1; }
+            52% { opacity: 0.99; }
+            54% { opacity: 1; }
+            92% { opacity: 0.97; }
+            94% { opacity: 1; }
+        }
+
+        ::-webkit-scrollbar {
+            width: 12px; height: 12px;
+        }
+        ::-webkit-scrollbar-track { background: #000; }
+        ::-webkit-scrollbar-thumb {
+            background: var(--phosphor-main);
+            border-radius: 0;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #fff;
+            box-shadow: var(--glow);
+        }
+
+        header {
+            background: var(--terminal-bg-light);
+            border-bottom: 2px solid var(--phosphor-main);
+            padding: 12px 24px;
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 4px 20px rgba(0, 255, 0, 0.1);
+        }
+
+        .logo { font-size: 22px; font-weight: 700; color: var(--phosphor-main); justify-self: start; }
+        nav { justify-self: center; display: flex; gap: 16px; flex-wrap: wrap; }
+
+        nav a {
+            color: var(--phosphor-dim);
+            text-decoration: none;
+            padding: 6px 12px;
+            border: 1px solid var(--phosphor-dark);
+            transition: all 0.2s;
+        }
+
+        nav a:hover, nav a.active {
+            color: var(--terminal-bg);
+            background: var(--phosphor-main);
+            border-color: var(--phosphor-main);
+            box-shadow: var(--glow);
+            text-decoration: none;
+        }
+
+        .header-status {
+            font-size: 15px;
+            color: var(--phosphor-dim);
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-self: end;
+        }
+
+        .inspiration-badge {
+            color: var(--phosphor-amber);
+            text-shadow: 0 0 8px var(--phosphor-amber);
+        }
+
+        .page-wrapper {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        .main-container {
+            flex: 1;
+            padding: 20px;
+            overflow: hidden;
+            display: flex;
+            gap: 20px;
+        }
+
+        .section-box {
+            border: 2px solid var(--phosphor-main);
+            background: rgba(0, 255, 0, 0.02);
+            box-shadow: inset 0 0 30px rgba(0, 255, 0, 0.04), 0 0 15px rgba(0, 255, 0, 0.08);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .section-box::before {
+            content: '+';
+            position: absolute;
+            top: -12px;
+            left: 16px;
+            background: var(--terminal-bg);
+            padding: 0 6px;
+            color: var(--phosphor-main);
+            font-size: 16px;
+        }
+
+        .panel-title {
+            font-size: 20px;
+            color: var(--phosphor-amber);
+            padding: 16px 20px;
+            border-bottom: 1px dashed var(--phosphor-dark);
+            text-shadow: 0 0 8px var(--phosphor-amber);
+        }
+
+        .panel-body {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* 左栏 */
+        .left-panel {
+            flex: 1;
+            max-width: 380px;
+            min-width: 280px;
+            z-index: 10000;
+        }
+
+        .enemy-area {
+            border: 2px solid var(--phosphor-main);
+            padding: 20px;
+            text-align: center;
+            background: rgba(0, 255, 0, 0.02);
+        }
+
+        .enemy-avatar {
+            font-size: 56px;
+            margin-bottom: 10px;
+            text-shadow: 0 0 15px var(--phosphor-main);
+        }
+
+        .enemy-quote {
+            font-size: 17px;
+            color: var(--phosphor-dim);
+            text-transform: none;
+            margin-bottom: 12px;
+            min-height: 50px;
+        }
+
+        .enemy-stats {
+            font-size: 16px;
+            color: var(--phosphor-amber);
+        }
+
+        .enemy-belief {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px dashed var(--phosphor-dark);
+            font-size: 14px;
+            color: var(--phosphor-dim);
+            text-transform: none;
+        }
+
+        .card-select-area {
+            border: 1px dashed var(--phosphor-dark);
+            padding: 16px;
+        }
+
+        .area-label {
+            color: var(--phosphor-amber);
+            margin-bottom: 12px;
+            font-size: 16px;
+        }
+
+        .card-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .card-option {
+            border: 2px solid var(--phosphor-dark);
+            padding: 12px 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+        }
+
+        .card-option:hover, .card-option.selected {
+            border-color: var(--phosphor-main);
+            background: rgba(0, 255, 0, 0.08);
+            box-shadow: var(--glow);
+        }
+
+        .card-option .card-name {
+            font-size: 16px;
+            color: var(--phosphor-amber);
+            margin-bottom: 4px;
+        }
+
+        .card-option .card-skill {
+            font-size: 13px;
+            color: var(--phosphor-dim);
+        }
+
+        .inner-inspiration {
+            color: var(--phosphor-main);
+            padding: 12px;
+            border: 2px solid var(--phosphor-main);
+            text-align: center;
+            background: rgba(0, 255, 0, 0.05);
+        }
+
+        .wait-tip {
+            text-align: center;
+            color: var(--phosphor-dim);
+            padding: 40px 20px;
+        }
+
+        /* 右栏 */
+        .right-panel {
+            flex: 2.5;
+            min-width: 0;
+            z-index: 10000;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--phosphor-amber);
+            font-size: 16px;
+        }
+
+        .hint-text {
+            font-size: 13px;
+            color: var(--phosphor-dim);
+            text-transform: none;
+            margin-top: 6px;
+        }
+
+        .terminal-input, .terminal-textarea {
+            width: 100%;
+            background: #000;
+            border: 1px solid var(--phosphor-dark);
+            padding: 10px 14px;
+            color: var(--phosphor-main);
+            font-family: var(--font-stack);
+            font-size: 16px;
+            outline: none;
+            text-transform: none;
+        }
+
+        .terminal-textarea { resize: none; min-height: 80px; }
+
+        .terminal-input::placeholder, .terminal-textarea::placeholder {
+            color: var(--phosphor-dim);
+            text-transform: uppercase;
+        }
+
+        .terminal-input:focus, .terminal-textarea:focus {
+            border-color: var(--phosphor-main);
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.3);
+        }
+
+        .number-input {
+            width: 80px;
+            text-align: center;
+        }
+
+        .stat-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .stat-name {
+            min-width: 70px;
+            color: var(--phosphor-amber);
+        }
+
+        .btn {
+            display: inline-block;
+            background: transparent;
+            color: var(--phosphor-main);
+            border: 2px solid var(--phosphor-main);
+            padding: 10px 24px;
+            font-family: var(--font-stack);
+            font-size: 17px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn:hover {
+            background: var(--phosphor-main);
+            color: var(--terminal-bg);
+            box-shadow: var(--glow);
+        }
+
+        .btn-block {
+            display: block;
+            width: 100%;
+            text-align: center;
+        }
+
+        .btn.danger {
+            color: var(--alert);
+            border-color: var(--alert);
+        }
+
+        .btn.danger:hover {
+            background: var(--alert);
+            color: #fff;
+        }
+
+        .relogin-btn {
+            background: transparent;
+            color: var(--phosphor-main);
+            border: 1px solid var(--phosphor-main);
+            padding: 4px 10px;
+            font-family: var(--font-stack);
+            font-size: 13px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .relogin-btn:hover {
+            background: var(--phosphor-main);
+            color: var(--terminal-bg);
+            box-shadow: var(--glow);
+        }
+
+        /* 战斗记录 */
+        .battle-log {
+            flex: 1;
+            min-height: 120px;
+            border: 1px solid var(--phosphor-dark);
+            background: #000;
+            padding: 12px;
+            overflow-y: auto;
+        }
+
+        .log-entry {
+            margin-bottom: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px dashed var(--phosphor-dark);
+            font-size: 15px;
+            text-transform: none;
+        }
+
+        .log-entry:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .log-round {
+            color: var(--phosphor-amber);
+            margin-bottom: 6px;
+        }
+
+        .log-result.win { color: var(--phosphor-main); }
+        .log-result.lose { color: var(--alert); }
+
+        .empty-tip {
+            color: var(--phosphor-dim);
+            font-size: 16px;
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        /* 全屏弹窗 */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(13, 17, 23, 0.97);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 10001;
+            padding: 20px;
+        }
+
+        .modal-overlay.active { display: flex; }
+
+        .modal-box {
+            border: 2px solid var(--phosphor-main);
+            background: var(--terminal-bg);
+            padding: 28px;
+            width: 100%;
+            max-width: 520px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: var(--glow);
+            text-align: center;
+        }
+
+        .modal-title {
+            font-size: 22px;
+            color: var(--phosphor-amber);
+            margin-bottom: 18px;
+            text-shadow: 0 0 8px var(--phosphor-amber);
+        }
+
+        .modal-sub {
+            font-size: 15px;
+            color: var(--phosphor-dim);
+            text-transform: none;
+            margin-bottom: 18px;
+            line-height: 1.5;
+        }
+
+        .belief-display {
+            border: 1px dashed var(--phosphor-amber);
+            padding: 10px 12px;
+            margin: 14px 0;
+            color: var(--phosphor-amber);
+            font-size: 15px;
+            text-transform: none;
+            line-height: 1.5;
+        }
+
+        .round-result-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+
+        .result-score {
+            font-size: 36px;
+            color: var(--phosphor-main);
+            margin: 16px 0;
+            text-shadow: var(--glow);
+        }
+
+        .result-quote {
+            font-size: 16px;
+            color: var(--phosphor-dim);
+            text-transform: none;
+            line-height: 1.6;
+            margin-bottom: 24px;
+        }
+
+        .result-bonus {
+            font-size: 15px;
+            color: var(--phosphor-amber);
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 860px) {
+            .main-container {
+                flex-direction: column;
+                overflow-y: auto;
+            }
+            .left-panel, .right-panel {
+                max-width: 100%;
+                flex: none;
+                min-height: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="crt-overlay"></div>
+
+    <div class="page-wrapper">
+        <header>
+            <div class="logo">[ ⚡ 灵感收集 · 与小心对战 ]</div>
+            <nav>
+                <a href="1.html">./拨云见日</a>
+                <a href="2.html">./鲜花卡池</a>
+                <a href="3.html" class="active">./灵感收集</a>
+            </nav>
+            <div class="header-status">
+                <span class="inspiration-badge">灵感值: <span id="inspirationDisplay">0</span></span>
+                <span>用户: <span id="userDisplay">ROOT</span></span>
+                <span>母星: <span id="planetDisplay">--</span></span>
+                <span class="blink">状态: ONLINE</span>
+                <button class="relogin-btn" onclick="relogin()">[ 重新登录 ]</button>
+            </div>
+        </header>
+
+        <div class="main-container">
+            <!-- 左栏：小心 + 卡牌 -->
+            <aside class="left-panel section-box">
+                <div class="panel-title">&gt; 小心 / 出战卡牌</div>
+                <div class="panel-body">
+                    <!-- 等待战斗开始 -->
+                    <div id="leftWait" class="wait-tip">
+                        [ 等待战斗开始 ]
+                    </div>
+
+                    <!-- 小心形象 -->
+                    <div id="leftEnemy" style="display:none;">
+                        <div class="enemy-area">
+                            <div class="enemy-avatar">👾</div>
+                            <div class="enemy-quote" id="enemyQuote">--</div>
+                            <div class="enemy-stats">
+                                ROUND <span id="roundNum">1</span>/3 | 小心攻击力：<span id="enemyAttack">--</span>
+                            </div>
+                            <div class="enemy-belief" id="enemyBelief"></div>
+                        </div>
+                    </div>
+
+                    <!-- 卡牌选择 -->
+                    <div id="leftCards" class="card-select-area" style="display:none;">
+                        <div class="area-label">&gt; 选择出战卡牌</div>
+                        <div class="card-list" id="cardList"></div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- 右栏：战斗控制台 -->
+            <section class="right-panel section-box">
+                <div class="panel-title">&gt; 战斗控制台</div>
+                <div class="panel-body" id="rightBody">
+
+                    <!-- 未满足战斗条件 -->
+                    <div id="lockedScreen" style="display:none;">
+                        <div class="empty-tip">
+                            你还没有任何力量来源，去鲜花卡池种下愿望吧！
+                            <br><br>
+                            <a href="2.html"><button class="btn">[ 前往鲜花卡池 ]</button></a>
+                        </div>
+                    </div>
+
+                    <!-- 输入信念 -->
+                    <div id="beliefScreen">
+                        <div class="form-group">
+                            <label class="form-label">你的心里冒出了一个信念，它说：</label>
+                            <input type="text" class="terminal-input" id="beliefInput" placeholder="例如：你做不到的 / 没有人会喜欢你...">
+                        </div>
+                        <button class="btn btn-block" onclick="submitBelief()">[ 进入战斗 ]</button>
+                    </div>
+
+                    <!-- 评估小心数值 -->
+                    <div id="evaluateScreen" style="display:none;">
+                        <div class="modal-sub" style="margin-top:0;">这不是你真实的想法，声音的主人来自心智，你也可以叫它小心。现在，评估这个信念对你各项数值的破坏程度。</div>
+                        <div class="belief-display" id="evalBelief"></div>
+
+                        <div class="stat-row">
+                            <span class="stat-name">智力</span>
+                            <input type="number" class="terminal-input number-input" id="dmgIntel" min="0" max="100" value="0" oninput="updateDmgSum()">
+                        </div>
+                        <div class="stat-row">
+                            <span class="stat-name">谋略</span>
+                            <input type="number" class="terminal-input number-input" id="dmgStrategy" min="0" max="100" value="0" oninput="updateDmgSum()">
+                        </div>
+                        <div class="stat-row">
+                            <span class="stat-name">财富</span>
+                            <input type="number" class="terminal-input number-input" id="dmgWealth" min="0" max="100" value="0" oninput="updateDmgSum()">
+                        </div>
+                        <div class="stat-row">
+                            <span class="stat-name">体力</span>
+                            <input type="number" class="terminal-input number-input" id="dmgStamina" min="0" max="100" value="0" oninput="updateDmgSum()">
+                        </div>
+                        <div class="stat-row">
+                            <span class="stat-name">自信</span>
+                            <input type="number" class="terminal-input number-input" id="dmgConfidence" min="0" max="100" value="0" oninput="updateDmgSum()">
+                        </div>
+
+                        <div class="modal-sub" style="text-align:center; color:var(--phosphor-main);">
+                            小心破坏值总和：<span id="dmgSum">0</span>
+                        </div>
+                        <button class="btn btn-block" onclick="submitEvaluation()">[ 开始对战 ]</button>
+                    </div>
+
+                    <!-- 战斗主界面 -->
+                    <div id="battleScreen" style="display:none;">
+                        <div class="belief-display">正在对抗的信念：<span id="battleBelief" style="color:var(--phosphor-amber);"></span></div>
+                        <div class="form-group">
+                            <label class="form-label">你的招数</label>
+                            <input type="text" class="terminal-input" id="moveInput" placeholder="喊出你的反击...">
+                            <div class="hint-text">招数字数、包含所选卡牌名、包含关键词（坚持 / 勇敢 / 力量 / 不怕 / 回击 / 守护 / 信念 / 光芒）都会带来加成</div>
+                        </div>
+
+                        <button class="btn btn-block" onclick="submitRound()">[ 出招 ]</button>
+
+                        <div class="battle-log" id="battleLog"></div>
+                    </div>
+
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- 每回合瞬时结果弹窗 -->
+    <div class="modal-overlay" id="roundResultModal">
+        <div class="modal-box">
+            <div class="round-result-icon" id="roundIcon">🏆</div>
+            <div class="modal-title" id="roundResultTitle">&gt; ROUND 1 结果</div>
+            <div class="modal-sub" id="roundResultBody"></div>
+            <button class="btn btn-block" id="roundResultBtn" onclick="continueAfterRound()">[ 下一回合 ]</button>
+        </div>
+    </div>
+
+    <!-- 战斗结果全屏卡片 -->
+    <div class="modal-overlay" id="resultModal">
+        <div class="modal-box result-card">
+            <div class="modal-title">&gt; 对战结束</div>
+            <div class="result-score" id="resultScore">--</div>
+            <div class="result-bonus" id="resultBonus"></div>
+            <div class="result-quote" id="resultQuote"></div>
+            <button class="btn btn-block" onclick="resetBattle()">[ 再来一局 ]</button>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================
+        // 配置与常量
+        // =========================================================
+        const XIAOXIN_QUOTES = [
+            "你感受到的，也许是我想让你感受到的。",
+            "是我让你放弃的，谁让你相信我，把我当真了呢？",
+            "我是小心，喜欢分析。",
+            "我是小心，小心眼，小心机，小心让你彻夜难眠。",
+            "是谁的小嘴巴在头脑里叽叽喳喳？正是在下。",
+            "别挣扎了，你赢不了我。"
+        ];
+
+        const KEYWORDS = ['坚持', '勇敢', '力量', '不怕', '回击', '守护', '信念', '光芒'];
+
+        const RESULT_COMMENTS = {
+            3: [
+                "你会带着小心玩好这款地球online的游戏，对吧。",
+                "小心是你养的第一个孩子。",
+                "每一步都是在向前。"
+            ],
+            2: [
+                "谢谢你还爱小心，它是一个躁动的孩子，但它从来没想过伤害你。",
+                "小心：我端给你的大便，你竟然不吃？"
+            ],
+            1: [
+                "输了，那就再来一次。"
+            ],
+            0: [
+                "释放就像呼吸一样，一次没有呼吸好，不意味着呼吸就要停止。"
+            ]
+        };
+
+        // =========================================================
+        // 状态
+        // =========================================================
+        let battleState = {
+            belief: '',
+            enemyDmg: { intel: 0, strategy: 0, wealth: 0, stamina: 0, confidence: 0 },
+            round: 1,
+            wins: 0,
+            losses: 0,
+            selectedCardIndex: -1,
+            currentEnemyAttack: 0,
+            lastRoundLog: null
+        };
+
+        let playerInspiration = 0;
+        let collectedCards = [];
+
+        // =========================================================
+        // 工具函数
+        // =========================================================
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function getRandomInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        // 读取玩家总灵感值：生长中愿望 + 已收集卡牌素质之和 + 战斗奖励
+        function loadPlayerInspiration() {
+            let total = 0;
+            try {
+                const wishCards = JSON.parse(localStorage.getItem('wishCards')) || [];
+                total += wishCards
+                    .filter(w => w.status === 'wishing')
+                    .reduce((sum, w) => sum + (w.inspiration || 0), 0);
+            } catch (e) {}
+            try {
+                const cards = JSON.parse(localStorage.getItem('collectedCards')) || [];
+                total += cards.reduce((sum, card) => {
+                    const stats = card.stats || {};
+                    return sum + Object.values(stats).reduce((a, b) => a + (b || 0), 0);
+                }, 0);
+            } catch (e) {}
+            try {
+                total += JSON.parse(localStorage.getItem('battleInspiration')) || 0;
+            } catch (e) {}
+            return total;
+        }
+
+        function updateInspirationDisplay() {
+            playerInspiration = loadPlayerInspiration();
+            const el = document.getElementById('inspirationDisplay');
+            if (el) el.textContent = playerInspiration;
+        }
+
+        function loadCollectedCards() {
+            try {
+                collectedCards = JSON.parse(localStorage.getItem('collectedCards')) || [];
+            } catch (e) {
+                collectedCards = [];
+            }
+        }
+
+        // 战斗胜利后把小心破坏值总和加到玩家灵感值中
+        function addBattleInspiration(amount) {
+            let current = 0;
+            try {
+                current = JSON.parse(localStorage.getItem('battleInspiration')) || 0;
+            } catch (e) {}
+            localStorage.setItem('battleInspiration', JSON.stringify(current + amount));
+            updateInspirationDisplay();
+        }
+
+        function clampNumberInput(el) {
+            let v = parseInt(el.value, 10);
+            if (isNaN(v)) v = 0;
+            v = Math.max(0, Math.min(100, v));
+            el.value = v;
+        }
+
+        // =========================================================
+        // 初始化与入口判断
+        // =========================================================
+        function init() {
+            loadCollectedCards();
+            updateInspirationDisplay();
+
+            // 没有卡牌且没有灵感值时，锁定战斗入口
+            if (collectedCards.length === 0 && playerInspiration === 0) {
+                document.getElementById('lockedScreen').style.display = 'block';
+                document.getElementById('beliefScreen').style.display = 'none';
+                document.getElementById('evaluateScreen').style.display = 'none';
+                document.getElementById('battleScreen').style.display = 'none';
+                return;
+            }
+
+            document.getElementById('lockedScreen').style.display = 'none';
+            document.getElementById('beliefScreen').style.display = 'block';
+        }
+
+        // =========================================================
+        // 阶段一：输入信念
+        // =========================================================
+        function submitBelief() {
+            const input = document.getElementById('beliefInput');
+            const belief = input.value.trim();
+            if (!belief) {
+                input.focus();
+                return;
+            }
+            battleState.belief = belief;
+            document.getElementById('evalBelief').textContent = '“' + belief + '”';
+
+            document.getElementById('beliefScreen').style.display = 'none';
+            document.getElementById('evaluateScreen').style.display = 'block';
+
+            // 重置评估输入
+            ['dmgIntel', 'dmgStrategy', 'dmgWealth', 'dmgStamina', 'dmgConfidence'].forEach(id => {
+                document.getElementById(id).value = 0;
+            });
+            updateDmgSum();
+        }
+
+        function updateDmgSum() {
+            ['dmgIntel', 'dmgStrategy', 'dmgWealth', 'dmgStamina', 'dmgConfidence'].forEach(id => {
+                clampNumberInput(document.getElementById(id));
+            });
+            const sum =
+                (+document.getElementById('dmgIntel').value) +
+                (+document.getElementById('dmgStrategy').value) +
+                (+document.getElementById('dmgWealth').value) +
+                (+document.getElementById('dmgStamina').value) +
+                (+document.getElementById('dmgConfidence').value);
+            document.getElementById('dmgSum').textContent = sum;
+        }
+
+        // =========================================================
+        // 阶段二：评估小心数值
+        // =========================================================
+        function submitEvaluation() {
+            updateDmgSum();
+            battleState.enemyDmg = {
+                intel: +document.getElementById('dmgIntel').value,
+                strategy: +document.getElementById('dmgStrategy').value,
+                wealth: +document.getElementById('dmgWealth').value,
+                stamina: +document.getElementById('dmgStamina').value,
+                confidence: +document.getElementById('dmgConfidence').value
+            };
+
+            document.getElementById('evaluateScreen').style.display = 'none';
+            document.getElementById('battleScreen').style.display = 'block';
+
+            startBattle();
+        }
+
+        // =========================================================
+        // 阶段三：战斗逻辑
+        // =========================================================
+        function startBattle() {
+            battleState.round = 1;
+            battleState.wins = 0;
+            battleState.losses = 0;
+            battleState.selectedCardIndex = -1;
+            battleState.currentEnemyAttack = 0;
+
+            document.getElementById('battleLog').innerHTML = '';
+            document.getElementById('moveInput').value = '';
+
+            // 切换左栏显示
+            document.getElementById('leftWait').style.display = 'none';
+            document.getElementById('leftEnemy').style.display = 'block';
+            document.getElementById('leftCards').style.display = 'block';
+
+            document.getElementById('battleBelief').textContent = battleState.belief;
+            document.getElementById('enemyBelief').textContent = '小心在说：' + battleState.belief;
+
+            renderCardSelection();
+            startRound();
+        }
+
+        function renderCardSelection() {
+            const list = document.getElementById('cardList');
+            if (collectedCards.length === 0) {
+                list.innerHTML = '<div class="inner-inspiration">[ 使用内在灵感 ]<br>基础战斗力 = floor(灵感值 × 0.5 + 20)</div>';
+                battleState.selectedCardIndex = -1;
+                return;
+            }
+
+            let html = '';
+            collectedCards.forEach((card, idx) => {
+                const selected = idx === battleState.selectedCardIndex ? ' selected' : '';
+                html += `
+                    <div class="card-option${selected}" onclick="selectCard(${idx})">
+                        <div class="card-name">${escapeHtml(card.name || '未命名')}</div>
+                        <div class="card-skill">主技能: ${escapeHtml(card.mainSkill || '-')}</div>
+                    </div>
+                `;
+            });
+            list.innerHTML = html;
+
+            if (battleState.selectedCardIndex === -1) {
+                battleState.selectedCardIndex = 0;
+                if (list.firstElementChild) list.firstElementChild.classList.add('selected');
+            }
+        }
+
+        function selectCard(idx) {
+            battleState.selectedCardIndex = idx;
+            renderCardSelection();
+        }
+
+        function startRound() {
+            const quote = XIAOXIN_QUOTES[getRandomInt(0, XIAOXIN_QUOTES.length - 1)];
+            document.getElementById('enemyQuote').textContent = quote;
+            document.getElementById('roundNum').textContent = battleState.round;
+
+            // 小心攻击力 = 随机(20~40) + floor(玩家灵感值 × 0.15)
+            const enemyAttack = getRandomInt(20, 40) + Math.floor(playerInspiration * 0.15);
+            battleState.currentEnemyAttack = enemyAttack;
+            document.getElementById('enemyAttack').textContent = enemyAttack;
+        }
+
+        function submitRound() {
+            const moveInput = document.getElementById('moveInput');
+            const move = moveInput.value.trim();
+            if (!move) {
+                moveInput.focus();
+                return;
+            }
+
+            // 基础战斗力
+            let baseAttack;
+            let sourceName;
+            if (collectedCards.length === 0) {
+                baseAttack = Math.floor(playerInspiration * 0.5 + 20);
+                sourceName = '内在灵感';
+            } else {
+                baseAttack = 70;
+                const card = collectedCards[battleState.selectedCardIndex] || collectedCards[0];
+                sourceName = card.name || '卡牌';
+            }
+
+            // 招数加成计算
+            let bonus = Math.min(move.length, 15);
+
+            // 包含所选卡牌名 +10
+            if (collectedCards.length > 0) {
+                const card = collectedCards[battleState.selectedCardIndex] || collectedCards[0];
+                if (move.includes(card.name)) bonus += 10;
+            }
+
+            // 包含关键词任意一个 +5
+            const hasKeyword = KEYWORDS.some(kw => move.includes(kw));
+            if (hasKeyword) bonus += 5;
+
+            const totalAttack = baseAttack + bonus;
+            const enemyAttack = battleState.currentEnemyAttack;
+            const win = totalAttack > enemyAttack;
+
+            if (win) battleState.wins++;
+            else battleState.losses++;
+
+            // 记录日志
+            addLog(battleState.round, move, sourceName, baseAttack, bonus, totalAttack, enemyAttack, win);
+
+            // 保存当前回合数据，用于弹窗展示
+            battleState.lastRoundLog = {
+                round: battleState.round,
+                move: move,
+                sourceName: sourceName,
+                base: baseAttack,
+                bonus: bonus,
+                total: totalAttack,
+                enemy: enemyAttack,
+                win: win
+            };
+
+            moveInput.value = '';
+
+            // 弹出本回合结果
+            showRoundResult(win, battleState.round, baseAttack, bonus, totalAttack, enemyAttack, sourceName, move);
+        }
+
+        function addLog(round, move, sourceName, base, bonus, total, enemy, win) {
+            const log = document.getElementById('battleLog');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.innerHTML = `
+                <div class="log-round">&gt; ROUND ${round}</div>
+                <div>小心攻击力：${enemy}</div>
+                <div>你的招数："${escapeHtml(move)}"</div>
+                <div>来源：${escapeHtml(sourceName)} | 基础=${base} 加成=${bonus} 合计=${total}</div>
+                <div class="log-result ${win ? 'win' : 'lose'}">${win ? '>> 胜利' : '>> 失败'}</div>
+            `;
+            log.appendChild(entry);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        // =========================================================
+        // 每回合瞬时弹窗
+        // =========================================================
+        function showRoundResult(win, round, base, bonus, total, enemy, sourceName, move) {
+            const modal = document.getElementById('roundResultModal');
+            document.getElementById('roundIcon').textContent = win ? '🏆' : '💥';
+            document.getElementById('roundResultTitle').textContent = `> ROUND ${round} 结果`;
+            document.getElementById('roundResultBody').innerHTML = `
+                <div style="margin-bottom:10px; color:${win ? 'var(--phosphor-main)' : 'var(--alert)'}; font-size:22px;">
+                    ${win ? '胜利' : '失败'}
+                </div>
+                <div>小心攻击力：${enemy}</div>
+                <div>你的招数："${escapeHtml(move)}"</div>
+                <div>来源：${escapeHtml(sourceName)}</div>
+                <div>基础=${base} | 加成=${bonus} | 合计=${total}</div>
+            `;
+
+            const btn = document.getElementById('roundResultBtn');
+            if (round >= 3) {
+                btn.textContent = '[ 查看最终结果 ]';
+                btn.onclick = showFinalResult;
+            } else {
+                btn.textContent = '[ 下一回合 ]';
+                btn.onclick = continueAfterRound;
+            }
+
+            modal.classList.add('active');
+        }
+
+        function continueAfterRound() {
+            document.getElementById('roundResultModal').classList.remove('active');
+            battleState.round++;
+            startRound();
+        }
+
+        function showFinalResult() {
+            document.getElementById('roundResultModal').classList.remove('active');
+            showResult();
+        }
+
+        // =========================================================
+        // 战斗最终结果
+        // =========================================================
+        function showResult() {
+            const scoreText = `${battleState.wins} : ${battleState.losses}`;
+            document.getElementById('resultScore').textContent = scoreText;
+
+            const comments = RESULT_COMMENTS[battleState.wins] || RESULT_COMMENTS[0];
+            const comment = comments[getRandomInt(0, comments.length - 1)];
+            document.getElementById('resultQuote').textContent = comment;
+
+            const dmgSum = Object.values(battleState.enemyDmg).reduce((a, b) => a + b, 0);
+            const bonusEl = document.getElementById('resultBonus');
+
+            // 打赢小心：把小心破坏值总和加到玩家灵感值
+            if (battleState.wins > battleState.losses) {
+                addBattleInspiration(dmgSum);
+                bonusEl.textContent = `你击败了小心！获得灵感值 +${dmgSum}`;
+                bonusEl.style.color = 'var(--phosphor-main)';
+            } else {
+                bonusEl.textContent = '这次没有从小心身上汲取到灵感，但不要气馁。';
+                bonusEl.style.color = 'var(--phosphor-dim)';
+            }
+
+            document.getElementById('resultModal').classList.add('active');
+        }
+
+        function resetBattle() {
+            document.getElementById('resultModal').classList.remove('active');
+            document.getElementById('battleScreen').style.display = 'none';
+            document.getElementById('beliefScreen').style.display = 'block';
+            document.getElementById('beliefInput').value = '';
+
+            // 恢复左栏等待状态
+            document.getElementById('leftWait').style.display = 'block';
+            document.getElementById('leftEnemy').style.display = 'none';
+            document.getElementById('leftCards').style.display = 'none';
+
+            document.getElementById('evalBelief').textContent = '';
+            document.getElementById('battleBelief').textContent = '';
+            document.getElementById('enemyBelief').textContent = '';
+
+            battleState = {
+                belief: '',
+                enemyDmg: { intel: 0, strategy: 0, wealth: 0, stamina: 0, confidence: 0 },
+                round: 1,
+                wins: 0,
+                losses: 0,
+                selectedCardIndex: -1,
+                currentEnemyAttack: 0,
+                lastRoundLog: null
+            };
+        }
+
+        // 此处可替换为 AI 生成招数反馈
+        // 例如：将 move 文本发送给后端 AI，返回一段针对该招数的评价或改写建议
+
+        // =========================================================
+        // 启动
+        // =========================================================
+        window.addEventListener('DOMContentLoaded', init);
+        window.addEventListener('storage', updateInspirationDisplay);
+
+        // 同步显示 index.html 中输入的地球名字和选择的母星
+        function updateUserInfo() {
+            try {
+                const info = JSON.parse(localStorage.getItem('userInfo'));
+                const userEl = document.getElementById('userDisplay');
+                const planetEl = document.getElementById('planetDisplay');
+                if (userEl) userEl.textContent = (info && info.name) ? info.name : 'ROOT';
+                if (planetEl) planetEl.textContent = (info && info.planet) ? info.planet : '--';
+            } catch (e) {}
+        }
+        updateUserInfo();
+        window.addEventListener('storage', updateUserInfo);
+
+        // 重新登录：清空所有本地记录并返回 index.html
+        function relogin() {
+            localStorage.clear();
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>
